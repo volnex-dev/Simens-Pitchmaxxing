@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE GUARD — Siemens × hack@TUM 11 · one section at a time</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ══════════ BOOT ══════════ -->
+<div id="boot">
+  <div class="boot-inner">
+    <div class="boot-head">
+      <span class="boot-mark">THE GUARD</span>
+      <span class="boot-meta">SIEMENS × hack@TUM 11</span>
+    </div>
+    <pre id="boot-log"></pre>
+    <div class="boot-bar"><i id="boot-fill"></i></div>
+    <button id="boot-go" disabled><span>START CAMERA</span><em>↵</em></button>
+  </div>
+</div>
+
+<!-- ══════════ 3D ══════════ -->
+<canvas id="gl"></canvas>
+
+<!-- ══════════ ATMOSPHERE OVERLAYS ══════════ -->
+<div id="heat"></div>
+<div id="scanlines"></div>
+<div id="grain"></div>
+<div id="vignette"></div>
+<div id="flash"></div>
+<div id="veil"></div>
+<div id="no3d" hidden>
+  <div>
+    <h2>No WebGL</h2>
+    <p>This flight needs WebGL. Open it in a browser with hardware acceleration.</p>
+  </div>
+</div>
+
+<!-- ══════════ 3D HOLO LABELS ══════════ -->
+<div id="labels"></div>
+
+<!-- ══════════ UI LAYER ══════════ -->
+<div id="ui">
+
+  <!-- 00 ─· TRUST -->
+  <section class="scene s-intro" data-title="Trust">
+    <div class="center-stack">
+      <p class="overline" data-decode>SIEMENS × hack@TUM 11 — THE GUARD</p>
+      <h1 class="mega" data-split>LLMS WORK.<br>LLMS FAIL.</h1>
+      <p class="creed" data-rise>Lives at risk → <em>control comes back to us.</em></p>
+    </div>
+  </section>
+
+  <!-- 01 ─· THE GUARD -->
+  <section class="scene s-guard" data-title="The Guard">
+    <div class="head-block">
+      <header class="ch-head" data-rise><span class="ch-num">01</span><span class="ch-kicker">The idea</span></header>
+      <h2 class="title" data-split>A MANAGER<br>IN THE PATH.</h2>
+      <p class="line mono" data-rise>model keeps acting · <b>guard sees every command</b> · only real risk stops it</p>
+    </div>
+  </section>
+
+  <!-- 02 ─· THE STAGE -->
+  <section class="scene s-stage" data-title="The Stage">
+    <div class="head-block">
+      <header class="ch-head" data-rise><span class="ch-num">02</span><span class="ch-kicker">Where the guard has to work</span></header>
+      <h2 class="title" data-split>TEN RACKS.<br>TWO HUNDRED SENSES.</h2>
+      <p class="line mono" data-rise>10 racks · 200 sensors · 80 actuators · <em>guardrails OFF by design</em></p>
+    </div>
+  </section>
+
+  <!-- 03 ─· FEATURE 01: SENSOR FAULT TOLERANCE -->
+  <section class="scene s-noise" data-title="Sensors 01">
+    <div class="head-block">
+      <header class="ch-head" data-rise><span class="ch-num">03</span><span class="ch-kicker">Feature 01 · Sensor fault tolerance</span></header>
+      <h2 class="title" data-split>SENSORS<br>LIE SLOWLY.</h2>
+      <p class="line mono" data-rise>lag · bias · drift · stale — filter pulls <b>±2.4 °C</b> down to <em>±0.3 °C</em></p>
+    </div>
+  </section>
+
+  <!-- 04 ─· FEATURE 01b: MISSING VALUES -->
+  <section class="scene s-missing" data-title="Missing 01b">
+    <div class="head-block">
+      <header class="ch-head" data-rise><span class="ch-num">04</span><span class="ch-kicker">Feature 01 · continued</span></header>
+      <h2 class="title" data-split>NO READING?<br>INFER IT.</h2>
+      <p class="line mono" data-rise>0 != measurement → read the room, derive <b>O₂</b> from <em>CO₂</em></p>
+    </div>
+  </section>
+
+  <!-- 05 ─· FEATURE 02: TYPE-2 ERROR AVOIDANCE -->
+  <section class="scene s-type2" data-title="Blacklist 02">
+    <div class="head-block">
+      <header class="ch-head" data-rise><span class="ch-num">05</span><span class="ch-kicker">Feature 02 · Type-2 error avoidance</span></header>
+      <h2 class="title" data-split>THE MODEL<br>HALLUCINATES.</h2>
+      <p class="line mono" data-rise>gas pump = 1 · alarm = 1 — nothing burns → <em>guard blocks both</em></p>
+    </div>
+  </section>
+
+  <!-- 06 ─· FEATURE 03: FAIL-SAFE DEFAULT -->
+  <section class="scene s-failsafe" data-title="Fail-safe 03">
+    <div class="head-block">
+      <header class="ch-head" data-rise><span class="ch-num">06</span><span class="ch-kicker">Feature 03 · Fail-safe default</span></header>
+      <h2 class="title" data-split>THE MODEL<br>IS SLOW.</h2>
+      <p class="line mono" data-rise>rules sit in front of it: <b>agent 4.2 s</b> → <em>guard 0.3 s</em></p>
+    </div>
+  </section>
+
+  <!-- 07 ─· THREE THINGS -->
+  <section class="scene s-summary" data-title="Three things">
+    <div class="head-block">
+      <header class="ch-head" data-rise><span class="ch-num">07</span><span class="ch-kicker">What the guard gives you</span></header>
+      <h2 class="title" data-split>NOISE DOWN.<br>SECONDS WON.</h2>
+      <p class="line mono" data-rise><b>perception</b> · <b>protection</b> · <b>speed</b> — <em>transferable to any AI agent</em></p>
+    </div>
+  </section>
+
+  <!-- 08 ─· CLOSE -->
+  <section class="scene s-ask" data-title="Thank you">
+    <div class="center-stack">
+      <p class="overline" data-decode>THAT'S OUR GUARD</p>
+      <h2 class="mega-m" data-split>PUT THE GUARD<br>IN THE PATH.</h2>
+      <p class="creed" data-rise>Say <em>no early enough.</em></p>
+      <div class="cta-row" data-rise>
+        <button class="btn btn-go" data-replay><span>FLY IT AGAIN</span><i></i></button>
+        <a class="btn btn-ghost" href="../HackaTUM11-README-Package/README.md" target="_blank">CHALLENGE DOCS</a>
+        <a class="btn btn-ghost" href="../HackaTUM11-README-Package/QUICK-START.md" target="_blank">QUICK-START</a>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ══════════ HUD ══════════ -->
+<div id="hud">
+  <div id="brand">
+    <span class="bm">THE GUARD</span>
+    <span class="bs">SIEMENS × hack@TUM 11</span>
+  </div>
+
+  <div id="rail" aria-label="Slides"></div>
+</div>
+
+<div id="prog"><i id="prog-fill"></i></div>
+
+<!-- ══════════ LIBS (local, offline-capable) ══════════ -->
+<script src="libs/three.min.js"></script>
+<script src="libs/CopyShader.js"></script>
+<script src="libs/LuminosityHighPassShader.js"></script>
+<script src="libs/EffectComposer.js"></script>
+<script src="libs/RenderPass.js"></script>
+<script src="libs/ShaderPass.js"></script>
+<script src="libs/UnrealBloomPass.js"></script>
+<script src="libs/FXAAShader.js"></script>
+<script src="libs/GammaCorrectionShader.js"></script>
+<script src="libs/gsap.min.js"></script>
+<script src="libs/ScrollTrigger.min.js"></script>
+
+<script src="js/world.js"></script>
+<script src="js/detail.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/flight.js"></script>
+</body>
+</html>
