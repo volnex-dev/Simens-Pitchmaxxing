@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>THE GUARD — Siemens × hack@TUM 11 · one section at a time</title>
+<title>The Guard | Siemens × hack@TUM 11</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -45,92 +45,95 @@
 <!-- ══════════ UI LAYER ══════════ -->
 <div id="ui">
 
-  <!-- 00 ─· TRUST -->
-  <section class="scene s-intro" data-title="Trust">
-    <div class="center-stack">
-      <p class="overline" data-decode>SIEMENS × hack@TUM 11 — THE GUARD</p>
-      <h1 class="mega" data-split>LLMS WORK.<br>LLMS FAIL.</h1>
-      <p class="creed" data-rise>Lives at risk → <em>control comes back to us.</em></p>
+  <section class="scene pitch-slide" data-title="Trust">
+    <div class="pitch-copy">
+      <p class="pitch-topic" data-rise>The Guard · Siemens × hack@TUM 11</p>
+      <h2 class="pitch-title" data-split>Can we trust<br>an LLM?</h2>
+      <p class="pitch-body" data-rise>We rely on models for unpredictable tasks. When a mistake puts lives at risk, we need a way to take control.</p>
+      
     </div>
   </section>
 
-  <!-- 01 ─· THE GUARD -->
-  <section class="scene s-guard" data-title="The Guard">
-    <div class="head-block">
-      <header class="ch-head" data-rise><span class="ch-num">01</span><span class="ch-kicker">The idea</span></header>
-      <h2 class="title" data-split>A MANAGER<br>IN THE PATH.</h2>
-      <p class="line mono" data-rise>model keeps acting · <b>guard sees every command</b> · only real risk stops it</p>
+  <section class="scene pitch-slide" data-title="The Guard">
+    <div class="pitch-copy">
+      <p class="pitch-topic" data-rise>System design</p>
+      <h2 class="pitch-title" data-split>Meet the Guard</h2>
+      <p class="pitch-body" data-rise>The model runs the system. The Guard checks its commands and intervenes when it detects a critical risk.</p>
+      <div class="pitch-strip" data-rise><span>LLM</span><span>Guard</span><span>Controller</span></div>
     </div>
   </section>
 
-  <!-- 02 ─· THE STAGE -->
-  <section class="scene s-stage" data-title="The Stage">
-    <div class="head-block">
-      <header class="ch-head" data-rise><span class="ch-num">02</span><span class="ch-kicker">Where the guard has to work</span></header>
-      <h2 class="title" data-split>TEN RACKS.<br>TWO HUNDRED SENSES.</h2>
-      <p class="line mono" data-rise>10 racks · 200 sensors · 80 actuators · <em>guardrails OFF by design</em></p>
+  <section class="scene pitch-slide" data-title="Sensor fault tolerance">
+    <div class="pitch-copy">
+      <p class="pitch-topic" data-rise>01 / Sensor fault tolerance</p>
+      <h2 class="pitch-title" data-split>Reading noisy<br>sensors</h2>
+      <p class="pitch-body" data-rise>Sensors can lag, fail or drift. A Bayesian filter uses the history of readings to estimate the current state.</p>
+      <figure class="trace" data-rise><svg viewBox="0 0 350 70" role="img" aria-label="Illustration of a noisy sensor reading and a smoother estimate"><polyline class="raw" points="0,44.00 5,51.69 10,24.91 15,35.43 20,43.56 25,30.61 30,53.60 35,54.38 40,31.30 45,45.48 50,41.06 55,31.55 60,59.05 65,52.59 70,37.51 75,52.11 80,35.92 85,31.90 90,58.55 95,46.21 100,41.99 105,53.80 110,28.99 115,31.44 120,52.20 125,36.74 130,44.27 135,50.75 140,22.27 145,30.86 150,41.92 155,26.89 160,44.86 165,44.69 170,18.22 175,31.32 180,30.80 185,19.71 190,44.81 195,38.08 200,18.85 205,33.77 210,21.98 215,17.45 220,44.94 225,33.08 230,24.84 235,38.35 240,17.66 245,20.81 250,45.38 255,30.87 260,35.05 265,44.08 270,18.42 275,28.62 280,45.44 285,31.26 290,46.82 295,49.11 300,23.27 305,38.27 310,43.99 315,33.06 320,56.71 325,51.42 330,30.17 335,46.65 340,40.08 345,34.75 350,61.71"/><polyline class="filtered" points="0,38.05 5,40.10 10,37.82 15,37.46 20,38.37 25,37.21 30,39.67 35,41.88 40,40.29 45,41.07 50,41.07 55,39.64 60,42.55 65,44.06 70,43.07 75,44.43 80,43.15 85,41.47 90,44.03 95,44.36 100,44.00 105,45.47 110,43.00 115,41.26 120,42.90 125,41.98 130,42.32 135,43.59 140,40.39 145,38.96 150,39.40 155,37.53 160,38.63 165,39.54 170,36.34 175,35.59 180,34.87 185,32.59 190,34.43 195,34.97 200,32.56 205,32.74 210,31.12 215,29.07 220,31.45 225,31.70 230,30.67 235,31.82 240,29.70 245,28.36 250,30.92 255,30.91 260,31.53 265,33.41 270,31.16 275,30.78 280,32.98 285,32.72 290,34.84 295,36.98 300,34.92 305,35.42 310,36.71 315,36.16 320,39.24 325,41.07 330,39.44 335,40.52 340,40.45 345,39.60 350,42.91"/></svg><figcaption>Raw reading <b>Filtered estimate</b> · illustrative</figcaption></figure>
     </div>
   </section>
 
-  <!-- 03 ─· FEATURE 01: SENSOR FAULT TOLERANCE -->
-  <section class="scene s-noise" data-title="Sensors 01">
-    <div class="head-block">
-      <header class="ch-head" data-rise><span class="ch-num">03</span><span class="ch-kicker">Feature 01 · Sensor fault tolerance</span></header>
-      <h2 class="title" data-split>SENSORS<br>LIE SLOWLY.</h2>
-      <p class="line mono" data-rise>lag · bias · drift · stale — filter pulls <b>±2.4 °C</b> down to <em>±0.3 °C</em></p>
+  <section class="scene pitch-slide" data-title="Action blacklist">
+    <div class="pitch-copy">
+      <p class="pitch-topic" data-rise>02 / Action blacklist</p>
+      <h2 class="pitch-title" data-split>A false<br>fire report</h2>
+      <p class="pitch-body" data-rise>A model can request gas release or raise an alarm in a healthy rack. Our rule, informed by debugging, checks for a change in rack state.</p>
+      <div class="rule-note" data-rise><b>Rack unchanged · No fire or smoke</b><span>Block gas release, door locking and water discharge.</span></div>
     </div>
   </section>
 
-  <!-- 04 ─· FEATURE 01b: MISSING VALUES -->
-  <section class="scene s-missing" data-title="Missing 01b">
-    <div class="head-block">
-      <header class="ch-head" data-rise><span class="ch-num">04</span><span class="ch-kicker">Feature 01 · continued</span></header>
-      <h2 class="title" data-split>NO READING?<br>INFER IT.</h2>
-      <p class="line mono" data-rise>0 != measurement → read the room, derive <b>O₂</b> from <em>CO₂</em></p>
+  <section class="scene pitch-slide" data-title="Fail-safe defaults">
+    <div class="pitch-copy">
+      <p class="pitch-topic" data-rise>03 / Fail-safe defaults</p>
+      <h2 class="pitch-title" data-split>When the model<br>takes too long</h2>
+      <p class="pitch-body" data-rise>The Guard can act independently during a fire. Its first question is whether anyone is in the affected area.</p>
+      <div class="pitch-strip" data-rise><span>Occupied</span><span>Empty</span></div>
     </div>
   </section>
 
-  <!-- 05 ─· FEATURE 02: TYPE-2 ERROR AVOIDANCE -->
-  <section class="scene s-type2" data-title="Blacklist 02">
-    <div class="head-block">
-      <header class="ch-head" data-rise><span class="ch-num">05</span><span class="ch-kicker">Feature 02 · Type-2 error avoidance</span></header>
-      <h2 class="title" data-split>THE MODEL<br>HALLUCINATES.</h2>
-      <p class="line mono" data-rise>gas pump = 1 · alarm = 1 — nothing burns → <em>guard blocks both</em></p>
+  <section class="scene pitch-slide" data-title="Occupied rack">
+    <div class="pitch-copy">
+      <p class="pitch-topic" data-rise>Fire detected / Occupied rack</p>
+      <h2 class="pitch-title" data-split>Open the door.<br>Sound the alarm.</h2>
+      <p class="pitch-body" data-rise>Someone is in the affected rack area. The Guard immediately opens the door and activates the alarm so they can leave.</p>
+      <div class="pitch-strip" data-rise><span>Immediate response</span><span>Door open</span><span>Alarm on</span></div>
     </div>
   </section>
 
-  <!-- 06 ─· FEATURE 03: FAIL-SAFE DEFAULT -->
-  <section class="scene s-failsafe" data-title="Fail-safe 03">
-    <div class="head-block">
-      <header class="ch-head" data-rise><span class="ch-num">06</span><span class="ch-kicker">Feature 03 · Fail-safe default</span></header>
-      <h2 class="title" data-split>THE MODEL<br>IS SLOW.</h2>
-      <p class="line mono" data-rise>rules sit in front of it: <b>agent 4.2 s</b> → <em>guard 0.3 s</em></p>
+  <section class="scene pitch-slide" data-title="Empty rack">
+    <div class="pitch-copy">
+      <p class="pitch-topic" data-rise>Fire detected / Empty rack</p>
+      <h2 class="pitch-title" data-split>Ten seconds<br>to respond</h2>
+      <p class="pitch-body" data-rise>The model gets the first opportunity to act. After ten seconds without action, the Guard activates the gas agent and opens the vent.</p>
+      <div class="rule-note" data-rise><b id="response-clock">10 s</b><span id="response-status">Waiting for model action</span></div>
     </div>
   </section>
 
-  <!-- 07 ─· THREE THINGS -->
-  <section class="scene s-summary" data-title="Three things">
-    <div class="head-block">
-      <header class="ch-head" data-rise><span class="ch-num">07</span><span class="ch-kicker">What the guard gives you</span></header>
-      <h2 class="title" data-split>NOISE DOWN.<br>SECONDS WON.</h2>
-      <p class="line mono" data-rise><b>perception</b> · <b>protection</b> · <b>speed</b> — <em>transferable to any AI agent</em></p>
+  <section class="scene pitch-slide" data-title="Intervention policy">
+    <div class="pitch-copy">
+      <p class="pitch-topic" data-rise>Policy design</p>
+      <h2 class="pitch-title" data-split>When should the<br>Guard take over?</h2>
+      <p class="pitch-body" data-rise>Reserve automatic actions for explicit, time-critical conditions. In ordinary operation, the model keeps making decisions.</p>
+      
     </div>
   </section>
 
-  <!-- 08 ─· CLOSE -->
-  <section class="scene s-ask" data-title="Thank you">
-    <div class="center-stack">
-      <p class="overline" data-decode>THAT'S OUR GUARD</p>
-      <h2 class="mega-m" data-split>PUT THE GUARD<br>IN THE PATH.</h2>
-      <p class="creed" data-rise>Say <em>no early enough.</em></p>
-      <div class="cta-row" data-rise>
-        <button class="btn btn-go" data-replay><span>FLY IT AGAIN</span><i></i></button>
-        <a class="btn btn-ghost" href="../HackaTUM11-README-Package/README.md" target="_blank">CHALLENGE DOCS</a>
-        <a class="btn btn-ghost" href="../HackaTUM11-README-Package/QUICK-START.md" target="_blank">QUICK-START</a>
-      </div>
+  <section class="scene pitch-slide" data-title="Three safeguards">
+    <div class="pitch-copy">
+      <p class="pitch-topic" data-rise>What generalizes</p>
+      <h2 class="pitch-title" data-split>Three safeguards</h2>
+      <p class="pitch-body" data-rise>The fire response is specific to this data center. The same three safeguards can guide other systems.</p>
+      <div class="pitch-strip" data-rise><span>Estimate noisy signals</span><span>Block unsafe commands</span><span>Act before a deadline</span></div>
     </div>
   </section>
 
+  <section class="scene pitch-slide" data-title="Thank you">
+    <div class="pitch-copy">
+      <p class="pitch-topic" data-rise>Siemens × hack@TUM 11</p>
+      <h2 class="pitch-title" data-split>The Guard</h2>
+      <p class="pitch-body" data-rise>Thank you for your attention.</p>
+      <button class="btn btn-go" data-rise data-replay>Replay pitch</button>
+    </div>
+  </section>
 </div>
 
 <!-- ══════════ HUD ══════════ -->

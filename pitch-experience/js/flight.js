@@ -20,156 +20,52 @@
   /* ═══════════ Scenes (follows the speaker script) ═══════════
      Showcase, nicht Drohne: jede Szene ist EIN decisive Bahnstück,
      das ausbremst und ruhig steht. Kein Orbit, kein Bob, kein Banking. */
+  function pitchScene(title, pos, target, focus, hold, options = {}) {
+    return { title, wp: [pos], look: [target], focus, hold, fov: 47, fAmt: .72,
+      fR: 11, fire: 'none', doors: 1, labels: [], ...options };
+  }
+  let responseDeadline = 0;
   const SCENES = [
-    {
-      title: 'Trust', fov: 48, hold: 6.5,
-      wp: [[0, 2.6, 37.0], [0, 2.6, 35.6]],
-      look: [[0, 3.2, 26], [0, 4.1, 15.0]],
-      focus: [0, 17], fAmt: 0.42, fR: 18,
-      fire: 'none', doors: 0, labels: [],
-      enter() { W.setDoors(0); gsap.to(W.state, { doors: 1, duration: 2.6, delay: 1.1, ease: 'power2.inOut' }); },
-      tick(l) { if (l > 4.6) W.setDoors(1); }
-    },
-    {
-      title: 'The Guard', fov: 46, hold: 11,
-      wp: [[0, 3.0, 17.0], [0.9, 3.4, 11.5]],
-      look: [[0, 3.0, 8], [0, 2.7, 2.4]],
-      focus: [0, 2], fAmt: 0.86, fR: 7.5,
-      fire: 'none', doors: 1, conduit: 1, labels: ['agent', 'shell'],
-      tick(l) {
-        if (l > 3.6 && !this._p) { this._p = 1; UI.tone(300, 220, 0.35, 0.09, 'triangle'); }
+    pitchScene('Trust', [0,2.6,35.6], [0,4.1,15], [0,17], 19, {
+      doors: 0, enter() { gsap.to(W.state,{doors:1,duration:2.6,delay:1}); }
+    }),
+    pitchScene('The Guard', [.9,3.4,11.5], [0,2.7,2.4], [0,2], 25, {conduit:1}),
+    pitchScene('Sensor fault tolerance', [-.7,2.83,4], [-4.25,2.02,-.45], [-5.2,0], 28, {
+      fov:40, enter() {
+        W.setNoise(1);
+        gsap.to(W.state,{filter:1,duration:3,delay:2.2});
       }
-    },
-    {
-      title: 'The Stage', fov: 50, hold: 12,
-      wp: [[0, 3.4, 21.0], [0.3, 3.55, 21.4]],
-      look: [[1.0, 2.4, 6], [1.6, 2.55, 1.0]],
-      focus: [5.2, 8], fAmt: 0.72, fR: 13,
-      fire: 'none', doors: 1, labels: ['rack']
-    },
-    {
-      title: 'Sensors 01', fov: 40, hold: 13,
-      wp: [[-0.4, 3.4, 10.5], [-0.7, 2.83, 4.0]],
-      look: [[-4.0, 2.4, 3.0], [-4.25, 2.02, -0.45]],
-      focus: [-5.2, 0], fAmt: 0.9, fR: 6.5,
-      fire: 'none', doors: 1, labels: ['rack'],
-      enter() { W.setNoise(0); W.setFilter(0); },
-      tick(l) {
-        if (l > 1.1 && !this._n) {
-          this._n = 1;
-          gsap.to(W.state, { noise: 1, duration: 2.6, ease: 'power1.inOut' });
-          UI.tone(160, 150, 0.6, 0.05, 'sine');
-        }
-        if (l > 4.6 && !this._f) {
-          this._f = 1;
-          gsap.to(W.state, { filter: 1, duration: 3.0, ease: 'power2.inOut' });
-          UI.tone(520, 700, 0.5, 0.07, 'sine');
-        }
-        const n = W.state.noise, f = W.state.filter;
-        const raw = 2.4 + n * (1.5 + 0.9 * Math.sin(l * 6.1));
-        const est = Math.max(0.28, 2.4 - f * 2.05);
-        meter('#m-raw', '#m-raw-v', raw, '°C');
-        meter('#m-est', '#m-est-v', est, '°C');
-      }
-    },
-    {
-      title: 'Missing 01b', fov: 40, hold: 13,
-      wp: [[2.0, 3.3, 0.6], [0.65, 2.74, 4.4]],
-      look: [[4.6, 2.2, 5.6], [4.25, 2.08, 7.6]],
-      focus: [5.2, 8], fAmt: 0.9, fR: 6.5,
-      fire: 'none', doors: 1, labels: ['rack', 'derive'],
-      enter() { W.setDropout(0); W.setDerived(0); this._pick = -99; },
-      tick(l) {
-        if (l > 1.0 && !this._d) {
-          this._d = 1;
-          gsap.to(W.state, { dead: 0.62, duration: 2.2, ease: 'power1.inOut' });
-          UI.noiseBurst(900, 0.5, 0.12);
-        }
-        if (l > 4.0 && !this._r) {
-          this._r = 1;
-          gsap.to(W.state, { derive: 1, dead: 0.24, duration: 2.4, ease: 'power2.inOut' });
-          UI.tone(660, 880, 0.5, 0.08, 'sine');
-        }
+    }),
+    pitchScene('Action blacklist', [.6,3.2,9.6], [0,2.7,2.6], [0,2], 39, {
+      conduit:1, enter() { W.setBlockAll(true); }
+    }),
+    pitchScene('Fail-safe defaults', [.3,3.55,21.4], [1.6,2.55,1], [5.2,8], 13),
+    pitchScene('Occupied rack', [-.1,2.95,-3], [4.05,2.62,-7.72], [5.2,-8], 18, {
+      fire:'flaming', enter() { W.state.alarm=1; W.setTelemetry({occ:1}); UI.tone(880,660,.6,.12,'square'); }
+    }),
+    pitchScene('Empty rack', [.8,2.85,-2.3], [4.15,2.2,-7.8], [5.2,-8], 23, {
+      fire:'flaming', enter() {
+        W.setTelemetry({occ:0});
+        responseDeadline=performance.now()+10000;
+        $('#response-clock').textContent='10 s';
+        $('#response-status').textContent='Waiting for model action';
       },
-      exit() { W.setDropout(0); W.setDerived(0); }
-    },
-    {
-      title: 'Blacklist 02', fov: 46, hold: 12,
-      wp: [[1.6, 3.0, 14.0], [0.6, 3.2, 9.6]],
-      look: [[0.4, 2.9, 6.0], [0, 2.7, 2.6]],
-      focus: [0, 2], fAmt: 0.82, fR: 7,
-      fire: 'none', doors: 1, conduit: 1, labels: ['agent', 'shell', 'blocked'],
-      enter() { W.setBlockAll(true); this._next = 1.8; },
-      tick(l) {
-        if (l > this._next) {
-          this._next = l + 4.4;
-          W.actuatorPulse(6, true);
-          UI.tone(200, 140, 0.3, 0.1, 'sawtooth');
-          gsap.delayedCall(0.55, () => { W.pulseBlock(); UI.noiseBurst(500, 0.35, 0.14); });
-          gsap.delayedCall(1.5, () => W.actuatorPulse(6, false));
-        }
-      },
-      exit() { W.setBlockAll(false); W.actuatorPulse(6, false); }
-    },
-    {
-      title: 'Fail-safe 03', fov: 47, hold: 16,
-      wp: [[0.6, 3.3, -3.2], [-0.1, 2.95, -3.0]],
-      look: [[5.0, 2.3, -5.4], [4.05, 2.62, -7.72]],
-      focus: [5.2, -8], fAmt: 0.95, fR: 6,
-      fire: 'none', doors: 1, labels: ['rack'],
-      phases: [[1.0, 'ignition'], [4.8, 'smouldering'], [8.4, 'flaming']],
-      enter() { this._pick = -99; this._g = 0; this._m = 0; markPhase('none'); },
-      tick(l) {
-        if (l - this._pick > 3.4) {
-          let c = null;
-          for (const [t, p] of this.phases) if (l >= t) c = p;
-          if (c && c !== this._last) { this._last = c; W.setFire(c); markPhase(c); }
-        }
-        // Guard-Regel greift, ohne das Modell zu fragen
-        if (l > 2.6 && !this._g) {
-          this._g = 1;
-          UI.tone(880, 660, 0.6, 0.12, 'square');
-          lat('#lat-guard', '#lat-guard-v', 0.10, 0.3);
-        }
-        if (l > 6.4 && !this._m) {
-          this._m = 1;
-          UI.tone(240, 180, 0.4, 0.08, 'sawtooth');
-          lat('#lat-model', '#lat-model-v', 1.0, 4.2);
+      tick() {
+        if (!responseDeadline) return;
+        const seconds=Math.max(0,Math.ceil((responseDeadline-performance.now())/1000));
+        $('#response-clock').textContent=seconds+' s';
+        if (seconds===0) {
+          responseDeadline=0;
+          $('#response-status').textContent='No model action · Gas agent on · Vent open';
+          W.setFire('suppressed');
         }
       }
-    },
-    {
-      title: 'Three things', fov: 48, hold: 10.5,
-      wp: [[-1.2, 4.4, 21.0], [-1.8, 4.2, 15.5]],
-      look: [[0, 3.0, 10], [0, 2.7, 5.0]],
-      focus: [0, 6], fAmt: 0.6, fR: 13,
-      fire: 'smouldering', doors: 1, conduit: 1, chain: 1, labels: ['agent', 'shell']
-    },
-    {
-      title: 'Thank you', fov: 50, hold: 12,
-      wp: [[0, 4.4, 15], [0, 3.2, 23.0]],
-      look: [[0, 2.4, 4], [0, 2.6, 7.0]],
-      focus: [0, 4], fAmt: 0.35, fR: 20,
-      fire: 'suppressed', doors: 1, chain: 0, labels: [],
-      enter() {
-        W.setFire('suppressed');
-        gsap.delayedCall(2.2, () => W.setFire('none'));
-      }
-    }
+    }),
+    pitchScene('Intervention policy', [1.3,3.5,12.4], [0,2.7,2.4], [0,2], 14, {conduit:1}),
+    pitchScene('Three safeguards', [-1.8,4.2,15.5], [0,2.7,5], [0,6], 15, {conduit:1,chain:1}),
+    pitchScene('Thank you', [0,3.2,23], [0,2.6,7], [0,4], 8)
   ];
 
-  function meter(barSel, valSel, v, unit) {
-    const bar = $(barSel), val = $(valSel);
-    if (!bar || !val) return;
-    bar.style.setProperty('--w', clamp(v / 6, 0.04, 1) * 100 + '%');
-    val.textContent = '±' + v.toFixed(1) + ' ' + unit;
-  }
-  function lat(barSel, valSel, frac, seconds) {
-    const bar = $(barSel), val = $(valSel);
-    if (!bar || !val) return;
-    bar.style.setProperty('--w', clamp(frac, 0.04, 1) * 100 + '%');
-    val.textContent = seconds.toFixed(1) + ' s';
-  }
   function markPhase(p) {
     $$('.phase').forEach(x => x.classList.toggle('on', x.dataset.phase === p));
   }
@@ -285,7 +181,10 @@
     ['conduit', 'chain', 'lattice'].forEach(k => { if (s[k]) g[k] = 1; });
     ['conduit', 'chain', 'lattice'].forEach(k => W.setGroup(k, !!g[k]));
     if (s.fire !== undefined) { W.setFire(s.fire); markPhase(s.fire); }
-    if (s.doors !== undefined && i !== 0) W.setDoors(s.doors);
+    gsap.killTweensOf(W.state, "doors");
+    W.setDoors(s.doors);
+    W.state.alarm = 0;
+    W.setTelemetry({occ:1});
 
     // Guard-Feature-Zustände: jede Szene baut sie selbst auf
     gsap.killTweensOf(W.state, 'noise,filter,dead,derive');
@@ -389,6 +288,7 @@
     else if (k === 'm' || k === 'M') { UI.toggleSound(); }
     else if (k === 'q' || k === 'Q') { cycleQuality(); }
     else if (k >= '1' && k <= '9') { goTo(parseInt(k, 10) - 1); }
+    else if (k === '0') { goTo(9); }
     else if (k === 'Home') { goTo(0); }
     else if (k === 'End') { goTo(SCENES.length - 1); }
   });

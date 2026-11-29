@@ -255,16 +255,9 @@
 
   /* ── Boot-Sequenz ──────────────────────────────────────────── */
   const BOOT = [
-    ['k', 'controller  :6060 ................ '], ['g', 'ONLINE\n'],
-    ['k', 'plant model ....................... '], ['g', '10 racks · 200 sensors · 80 actuators\n'],
-    ['k', 'sensor containers ................. '], ['g', '80 registered\n'],
-    ['k', 'guardrails ........................ '], ['r', 'DISABLED  (SIMULATION_GUARDRAILS_ENABLED=0)\n'],
-    ['k', 'agent  hermes3:8b ................. '], ['y', 'UNTRUSTED\n'],
-    ['k', 'world events ...................... '], ['y', 'FIRE + OCCUPANCY ARMED\n'],
-    ['k', 'scoring ........................... '], ['g', 'safety 0.80 · asset 0.20\n'],
-    ['k', 'guard in path ..................... '], ['g', 'filter · blacklist · fail-safe\n'],
-    ['k', 'camera rig ........................ '], ['g', 'READY\n'],
-    ['k', 'briefing .......................... '], ['g', 'THE GUARD — CAMERA READY\n']
+    ['k', 'Data center simulation ............ '], ['g', 'READY\n'],
+    ['k', 'Safety features ................... '], ['g', 'filter / blacklist / fail-safe\n'],
+    ['k', 'Presentation ...................... '], ['g', 'THE GUARD\n']
   ];
   function runBoot(onReady) {
     const log = $('#boot-log'), fill = $('#boot-fill'), btn = $('#boot-go');
