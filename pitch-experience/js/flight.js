@@ -23,8 +23,8 @@
   const SCENES = [
     {
       title: 'Trust', fov: 48, hold: 6.5,
-      wp: [[0, 2.6, 37.0], [0, 2.6, 26.0]],
-      look: [[0, 3.2, 26], [0, 2.9, 12.0]],
+      wp: [[0, 2.6, 37.0], [0, 2.6, 35.6]],
+      look: [[0, 3.2, 26], [0, 4.1, 15.0]],
       focus: [0, 17], fAmt: 0.42, fR: 18,
       fire: 'none', doors: 0, labels: [],
       enter() { W.setDoors(0); gsap.to(W.state, { doors: 1, duration: 2.6, delay: 1.1, ease: 'power2.inOut' }); },
@@ -42,15 +42,15 @@
     },
     {
       title: 'The Stage', fov: 50, hold: 12,
-      wp: [[0, 3.4, 21.0], [1.4, 4.4, 15.5]],
-      look: [[1.0, 2.4, 6], [2.6, 2.0, -1.0]],
+      wp: [[0, 3.4, 21.0], [0.3, 3.55, 21.4]],
+      look: [[1.0, 2.4, 6], [1.6, 2.55, 1.0]],
       focus: [5.2, 8], fAmt: 0.72, fR: 13,
       fire: 'none', doors: 1, labels: ['rack']
     },
     {
       title: 'Sensors 01', fov: 40, hold: 13,
-      wp: [[-0.4, 3.4, 10.5], [-1.2, 3.1, 6.4]],
-      look: [[-4.0, 2.4, 3.0], [-4.8, 2.0, -0.4]],
+      wp: [[-0.4, 3.4, 10.5], [-0.7, 2.83, 4.0]],
+      look: [[-4.0, 2.4, 3.0], [-4.25, 2.02, -0.45]],
       focus: [-5.2, 0], fAmt: 0.9, fR: 6.5,
       fire: 'none', doors: 1, labels: ['rack'],
       enter() { W.setNoise(0); W.setFilter(0); },
@@ -74,8 +74,8 @@
     },
     {
       title: 'Missing 01b', fov: 40, hold: 13,
-      wp: [[2.0, 3.3, 0.6], [1.2, 3.1, 2.2]],
-      look: [[4.6, 2.2, 5.6], [4.8, 2.0, 7.2]],
+      wp: [[2.0, 3.3, 0.6], [0.65, 2.74, 4.4]],
+      look: [[4.6, 2.2, 5.6], [4.25, 2.08, 7.6]],
       focus: [5.2, 8], fAmt: 0.9, fR: 6.5,
       fire: 'none', doors: 1, labels: ['rack', 'derive'],
       enter() { W.setDropout(0); W.setDerived(0); this._pick = -99; },
@@ -112,9 +112,9 @@
       exit() { W.setBlockAll(false); W.actuatorPulse(6, false); }
     },
     {
-      title: 'Fail-safe 03', fov: 40, hold: 16,
-      wp: [[0.6, 3.3, -3.2], [1.2, 3.1, -1.6]],
-      look: [[5.0, 2.3, -5.4], [4.8, 2.0, -7.6]],
+      title: 'Fail-safe 03', fov: 47, hold: 16,
+      wp: [[0.6, 3.3, -3.2], [-0.1, 2.95, -3.0]],
+      look: [[5.0, 2.3, -5.4], [4.05, 2.62, -7.72]],
       focus: [5.2, -8], fAmt: 0.95, fR: 6,
       fire: 'none', doors: 1, labels: ['rack'],
       phases: [[1.0, 'ignition'], [4.8, 'smouldering'], [8.4, 'flaming']],
@@ -541,7 +541,7 @@
     fpsAcc += raw; fpsN++;
     if (fpsAcc > 2.2) {
       const fps = fpsN / fpsAcc;
-      if (fps < 30 && W.quality > 0 && sceneT > 1.5) cycleQuality();
+      if (fps < 30 && W.quality > 0 && sceneT > 1.5) W.setQuality(W.quality - 1);
       fpsAcc = 0; fpsN = 0;
     }
 

@@ -49,7 +49,8 @@ b{font-weight:600}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}
   60%{transform:translate(-2%,-2%)}80%{transform:translate(3%,1%)}100%{transform:translate(0,0)}}
 #vignette{position:fixed;inset:0;z-index:5;pointer-events:none;
-  background:radial-gradient(ellipse 84% 74% at 50% 46%,transparent 55%,rgba(0,0,0,.38) 100%)}
+  background:linear-gradient(90deg,rgba(3,8,13,.37),rgba(3,8,13,.13) 36%,transparent 63%),
+    radial-gradient(ellipse 86% 78% at 55% 46%,transparent 53%,rgba(0,0,0,.33) 100%)}
 #heat{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;
   mix-blend-mode:screen;
   background:radial-gradient(ellipse 46% 56% at 62% 56%,rgba(255,126,44,.13),rgba(255,64,22,.04) 52%,transparent 76%)}

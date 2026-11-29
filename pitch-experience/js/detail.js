@@ -59,18 +59,6 @@
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
   }
-  function tileTex() {
-    var g = cv(256, 256);
-    g.x.fillStyle = '#000000'; g.x.fillRect(0, 0, 256, 256);
-    g.x.strokeStyle = '#dfe6ea'; g.x.lineWidth = 3;
-    g.x.strokeRect(1.5, 1.5, 253, 253);
-    g.x.strokeStyle = 'rgba(223,230,234,.28)'; g.x.lineWidth = 1;
-    g.x.beginPath(); g.x.moveTo(128, 0); g.x.lineTo(128, 256); g.x.moveTo(0, 128); g.x.lineTo(256, 128); g.x.stroke();
-    var t = tex(g.c, false);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(17, 31);
-    return t;
-  }
   function hazardTex() {
     var g = cv(64, 64);
     g.x.fillStyle = '#101418'; g.x.fillRect(0, 0, 64, 64);
@@ -111,19 +99,19 @@
   var M = {};
   function buildMats() {
     M.steel = new THREE.MeshStandardMaterial({ color: 0x2b343a, roughness: 0.52, metalness: 0.55 });
-    M.galv = new THREE.MeshStandardMaterial({ color: 0x5d686f, roughness: 0.42, metalness: 0.85 });
+    M.galv = new THREE.MeshStandardMaterial({ color: 0x424e57, roughness: 0.42, metalness: 0.85 });
     M.dark = new THREE.MeshStandardMaterial({ color: 0x12171b, roughness: 0.85, metalness: 0.2 });
     M.rubber = new THREE.MeshStandardMaterial({ color: 0x0e1114, roughness: 0.95, metalness: 0.05 });
     M.black = new THREE.MeshStandardMaterial({ color: 0x0b0f12, roughness: 0.7, metalness: 0.3 });
     M.amber = new THREE.MeshStandardMaterial({ color: 0x8a4f10, roughness: 0.6, metalness: 0.2 });
     M.red = new THREE.MeshStandardMaterial({ color: 0x8c2016, roughness: 0.55, metalness: 0.25 });
-    M.wall = new THREE.MeshStandardMaterial({ color: 0x0a1216, roughness: 0.85, metalness: 0.15 });
+    M.wall = new THREE.MeshStandardMaterial({ color: 0x323c45, roughness: 0.8, metalness: 0.13 });
     M.hazard = new THREE.MeshStandardMaterial({ map: hazardTex(), roughness: 0.8, metalness: 0.1 });
     M.perf = new THREE.MeshStandardMaterial({
       color: 0x18242c, roughness: 0.45, metalness: 0.65,
-      alphaMap: perfTex(), transparent: true, side: THREE.DoubleSide
+      alphaMap: perfTex(), alphaTest: 0.52, side: THREE.DoubleSide
     });
-    M.glowT = new THREE.MeshBasicMaterial({ color: 0x0f6f60 });
+    M.glowT = new THREE.MeshBasicMaterial({ color: 0x529e7b });
     M.glowA = new THREE.MeshBasicMaterial({ color: 0x8a5a12 });
   }
 
@@ -240,8 +228,9 @@
     seal(det); seal(ledD);
 
     // Leuchtengehäuse: Kasten + Diffusor über dem Gang
-    var hous = inst(new THREE.BoxGeometry(1.5, 0.14, 0.5), M.steel, 28, scene);
-    var dif = inst(new THREE.BoxGeometry(1.36, 0.03, 0.36), M.glowT, 28, scene);
+    var hous = inst(new THREE.BoxGeometry(1.5, 0.14, 0.5), M.steel, 42, scene);
+    var dif = inst(new THREE.BoxGeometry(1.36, 0.03, 0.36),
+      new THREE.MeshBasicMaterial({ color: 0xcddceb }), 42, scene);
     for (var z3 = -28; z3 <= 20; z3 += 4) {
       for (var x3 = -8; x3 <= 8; x3 += 8) {
         put(hous, { x: x3, y: 7.5, z: z3 });
@@ -277,7 +266,7 @@
     scene.add(lint);
 
     // NOTAUSGANG-Schild über dem Ausgang
-    var exMat = new THREE.MeshBasicMaterial({ map: signTex('NOTAUSGANG', '#19c97a', '#06140f') });
+    var exMat = new THREE.MeshBasicMaterial({ map: signTex('EXIT', '#edf5e9', '#1b644c') });
     var ex = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.98), exMat);
     ex.position.set(0, 6.9, 25.7);
     ex.rotation.y = Math.PI;
@@ -311,6 +300,24 @@
     hdmL.position.set(13.77, 1.5, 15.5);
     scene.add(hdmL);
 
+    // Air handling units and their supply duct at the end of the cold aisle.
+    const airCase = new THREE.BoxGeometry(3.25, 4.25, 0.58);
+    const airGrille = new THREE.PlaneGeometry(2.68, 2.12);
+    const airGrilleMat = new THREE.MeshStandardMaterial({
+      map: HALL_SURFACES.grille(), color: 0x9fa9b1, metalness: 0.58, roughness: 0.52
+    });
+    for (const x of [-6.9, -3.45, 3.45, 6.9]) {
+      const unit = new THREE.Mesh(airCase, M.wall);
+      unit.position.set(x, 2.15, -32.45);
+      scene.add(unit);
+      const grille = new THREE.Mesh(airGrille, airGrilleMat);
+      grille.position.set(x, 2.58, -32.15);
+      scene.add(grille);
+    }
+    const duct = new THREE.Mesh(new THREE.BoxGeometry(18, 0.76, 1.02), M.galv);
+    duct.position.set(0, 5.3, -32.32);
+    scene.add(duct);
+
     // Schaltschrank am Hallenende (Controller-Seite)
     var cab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, 0.6), M.steel);
     cab.position.set(-9.6, 1.1, -31.4);
@@ -333,65 +340,68 @@
 
   /* ── 4. Rack-Ausbau: Sockel, Griffe, Schilder, Blenden ─────── */
   function rackTrim(scene, W) {
-    var ID = ['A1', 'A2', 'A3', 'A4', 'A5', 'B1', 'B2', 'B3', 'B4', 'B5'];
-    for (var i = 0; i < 10; i++) {
-      var g = W.racks[i];
-      var p = W.rackPos(i);
-      var faceX = p.x < 0 ? 1 : -1;
-      // Sockel / Plinthe
-      var sk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 1.72), M.black);
-      sk.position.set(0, 0.05, 0);
-      g.add(sk);
-      // Blendrahmen an der Gangseite (Lochblech, links und rechts der Tür)
-      for (var zc = -1; zc <= 1; zc += 2) {
-        var vent = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 3.5), M.perf);
-        vent.position.set(faceX * 1.06, 2.0, zc * 0.84);
-        vent.rotation.y = faceX > 0 ? Math.PI / 2 : -Math.PI / 2;
-        g.add(vent);
+    const rail = inst(new THREE.BoxGeometry(0.085, 3.28, 0.095), M.galv, 20, scene);
+    const bolt = inst(new THREE.CylinderGeometry(0.022, 0.022, 0.017, 8), M.dark, 400, scene);
+    const contact = new THREE.MeshBasicMaterial({
+      map: HALL_SURFACES.contactShadow(), transparent: true, depthWrite: false
+    });
+    const grating = new THREE.MeshStandardMaterial({
+      map: HALL_SURFACES.grille(), roughness: 0.51, metalness: 0.52
+    });
+    const contactGeo = new THREE.PlaneGeometry(4.25, 3.45);
+    const grateGeo = new THREE.PlaneGeometry(0.85, 0.855);
+    for (let i = 0; i < W.racks.length; i++) {
+      const rack = W.racks[i];
+      const p = rack.position;
+      const faceX = p.x < 0 ? 1 : -1;
+      const id = (i < 5 ? 'A' : 'B') + (i % 5 + 1);
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.13, 1.72), M.black);
+      base.position.y = 0.075;
+      rack.add(base);
+
+      for (const z of [-0.668, 0.668]) {
+        put(rail, { x: p.x + faceX * 0.965, y: 1.934, z: p.z + z });
+        for (let slot = 0; slot < 20; slot++) {
+          put(bolt, { x: p.x + faceX * 1.014, y: 0.43 + slot * 0.157, z: p.z + z },
+            { z: Math.PI / 2 });
+        }
       }
-      // Türgriff + Schloss
-      var hd = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), M.galv);
-      hd.position.set(faceX * 1.09, 2.15, 0.62);
-      g.add(hd);
-      var lock = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 10), M.galv);
-      lock.position.set(faceX * 1.08, 1.72, 0.62);
-      lock.rotation.z = Math.PI / 2;
-      g.add(lock);
-      // Typenschild mit Rack-Kennung
-      var pl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.19), new THREE.MeshBasicMaterial({
-        map: plateTex(ID[i], 'SIEMENS · PDX')
-      }));
-      pl.position.set(faceX * 1.06, 3.62, 0.02);
-      pl.rotation.y = faceX > 0 ? Math.PI / 2 : -Math.PI / 2;
-      g.add(pl);
-      // zwei 2U-Geräteköpfe, die leicht aus der Fläche treten
-      for (var u = 0; u < 2; u++) {
-        var dev = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.15, 1.2), u === 0 ? M.dark : M.steel);
-        dev.position.set(faceX * 0.96, 1.0 + u * 2.05, 0);
-        g.add(dev);
-        var dots = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.03, 0.16), u === 0 ? M.glowT : M.glowA);
-        dots.position.set(faceX * 1.0, 1.0 + u * 2.05, 0.44);
-        g.add(dots);
+
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.235, 1.43), M.steel);
+      fascia.position.set(faceX * 0.98, 3.725, 0);
+      rack.add(fascia);
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.73, 0.2),
+        new THREE.MeshBasicMaterial({ map: plateTex(id, 'SERVER') }));
+      plate.position.set(faceX * 1.044, 3.73, faceX * 0.17);
+      plate.rotation.y = faceX * Math.PI / 2;
+      rack.add(plate);
+
+      for (const z of [-0.77, 0.77]) {
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.42, 0.048), M.dark);
+        grip.position.set(faceX * 1.059, 1.98, z);
+        rack.add(grip);
       }
-      // Bodenschutzplatten vor dem Rack
-      var pad = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.0), new THREE.MeshStandardMaterial({
-        color: 0x06090c, roughness: 0.92, metalness: 0.15
-      }));
-      pad.rotation.x = -Math.PI / 2;
-      pad.position.set(p.x + faceX * 1.55, 0.013, p.z);
-      scene.add(pad);
+
+      const shade = new THREE.Mesh(contactGeo, contact);
+      shade.rotation.x = -Math.PI / 2;
+      shade.position.set(p.x, 0.008, p.z);
+      scene.add(shade);
+
+      for (const z of [-0.432, 0.432]) {
+        const grate = new THREE.Mesh(grateGeo, grating);
+        grate.rotation.x = -Math.PI / 2;
+        grate.position.set(faceX * -3.825, 0.012, p.z + z);
+        grate.receiveShadow = true;
+        scene.add(grate);
+      }
     }
+    seal(rail);
+    seal(bolt);
   }
 
-  /* ── 5. Boden: Plattenfugen, Warnzone, Plaketten ───────────── */
+  /* ── 5. Floor markings ──────────────────────────────────────── */
   function floorKit(scene) {
-    var seams = new THREE.Mesh(new THREE.PlaneGeometry(34, 62), new THREE.MeshBasicMaterial({
-      alphaMap: tileTex(), transparent: true, opacity: 0.5, depthWrite: false
-    }));
-    seams.rotation.x = -Math.PI / 2;
-    seams.position.set(0, 0.012, -2);
-    scene.add(seams);
-
     // Warnzone vor dem Hallenmund
     var hz = new THREE.Mesh(new THREE.PlaneGeometry(13.2, 1.3), new THREE.MeshStandardMaterial({
       map: hazardTex(), roughness: 0.85, metalness: 0.05, transparent: true, opacity: 0.9
@@ -401,8 +411,8 @@
     scene.add(hz);
 
     // Gangbeschriftung
-    var lab = new THREE.MeshBasicMaterial({ map: signTex('ROW A', '#6f8f93', '#04090b'), transparent: true });
-    var lab2 = new THREE.MeshBasicMaterial({ map: signTex('ROW B', '#6f8f93', '#04090b'), transparent: true });
+    var lab = new THREE.MeshStandardMaterial({ map: signTex('ROW A', '#1d272c', '#697370'), roughness: 0.8 });
+    var lab2 = new THREE.MeshStandardMaterial({ map: signTex('ROW B', '#1d272c', '#697370'), roughness: 0.8 });
     for (var z = -20; z <= 20; z += 10) {
       var a = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.9), lab);
       a.rotation.x = -Math.PI / 2;
@@ -466,12 +476,6 @@
     rackTrim(scene, W);
     floorKit(scene);
     props(scene);
-    // Reflexion auch auf dem neuen Metall
-    scene.traverse(function (o) {
-      var m = o.material;
-      if (!m || m.isShaderMaterial || !('envMapIntensity' in m)) return;
-      if (m.envMapIntensity === undefined || m.envMapIntensity === 1) m.envMapIntensity = 0.3;
-    });
     return true;
   }
 

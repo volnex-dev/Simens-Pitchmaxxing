@@ -22,7 +22,7 @@
   const FIRE_RACK = 6;           // Rack 7 (index 6)  → x=+5.2, z=-8
   const FIRE_AT = RACK_POS[FIRE_RACK];
 
-  let renderer, scene, camera, composer, bloomPass, fxaaPass, gammaPass, edgePass;
+  let renderer, scene, camera, composer, bloomPass, fxaaPass, gammaPass;
   let usePost = true, quality = 2;
   let clock = 0;
 
@@ -30,31 +30,6 @@
   const G = {};
 
   /* ── Material/Texture-Helfer ──────────────────────────────── */
-  function gridTexture() {
-    const c = document.createElement('canvas');
-    c.width = c.height = 512;
-    const x = c.getContext('2d');
-    x.fillStyle = '#05090c';
-    x.fillRect(0, 0, 512, 512);
-    x.strokeStyle = 'rgba(0,210,176,0.09)';
-    x.lineWidth = 1;
-    for (let i = 0; i <= 8; i++) {
-      const p = (i / 8) * 512;
-      x.beginPath(); x.moveTo(p, 0); x.lineTo(p, 512); x.stroke();
-      x.beginPath(); x.moveTo(0, p); x.lineTo(512, p); x.stroke();
-    }
-    x.strokeStyle = 'rgba(0,210,176,0.028)';
-    for (let i = 0; i <= 32; i++) {
-      const p = (i / 32) * 512;
-      x.beginPath(); x.moveTo(p, 0); x.lineTo(p, 512); x.stroke();
-      x.beginPath(); x.moveTo(0, p); x.lineTo(512, p); x.stroke();
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(6, 10);
-    return t;
-  }
-
   function softSprite(dark) {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
@@ -86,12 +61,14 @@
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
-    renderer.setClearColor(0x04070a, 1);
+    renderer.setClearColor(0x090f15, 1);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
 
     scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050a0d, 0.0165);
+    scene.fog = new THREE.FogExp2(0x101820, 0.012);
     camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 400);
     camera.position.set(0, 1.7, 40);
 
@@ -106,8 +83,8 @@
     buildPeople();
     buildChain();
     buildLattice();
+    if (global.DETAIL) global.DETAIL.build(api);
     buildEnvironment();
-    if (global.DETAIL) { try { global.DETAIL.build(api); } catch (e) { /* Detailstufe optional */ } }
     setupPost();
     return true;
   }
@@ -118,22 +95,23 @@
   let lastBladeDim = 0;
   let hemiLight, keyLight, fillLight, focusSpot, focusTarget;
   function buildLights() {
-    hemiLight = new THREE.HemisphereLight(0x0d3236, 0x02060a, 0.85);
+    hemiLight = new THREE.HemisphereLight(0xd8e5f1, 0x333a41, 0.53);
     scene.add(hemiLight);
-    keyLight = new THREE.DirectionalLight(0x8ff3e4, 0.85);
-    keyLight.position.set(6, 18, 14);
+    keyLight = new THREE.DirectionalLight(0xfff4e5, 1.05);
+    keyLight.position.set(-8, 18, 11);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.mapSize.set(1536, 1536);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 60;
     keyLight.shadow.camera.left = -22;
     keyLight.shadow.camera.right = 22;
     keyLight.shadow.camera.top = 22;
     keyLight.shadow.camera.bottom = -22;
-    keyLight.shadow.bias = -0.0012;
+    keyLight.shadow.bias = -0.00035;
+    keyLight.shadow.normalBias = 0.023;
     keyLight.shadow.radius = 2;
     scene.add(keyLight);
-    fillLight = new THREE.DirectionalLight(0x00d2b0, 0.45);
+    fillLight = new THREE.DirectionalLight(0xa5c5f0, 0.43);
     fillLight.position.set(-10, 8, -18);
     scene.add(fillLight);
 
@@ -146,7 +124,7 @@
     scene.add(alarmLight);
 
     for (const z of [-16, -4, 8, 20]) {
-      const p = new THREE.PointLight(0x00d2b0, 0.35, 22, 2);
+      const p = new THREE.PointLight(0xf5f7ff, 1.26, 17, 1.6);
       p.position.set(0, 5.4, z);
       scene.add(p);
       stripLights.push(p);
@@ -155,7 +133,7 @@
     // Regie-Licht: eine weiche Lampe, die dem fokussierten Abschnitt folgt
     focusTarget = new THREE.Object3D();
     scene.add(focusTarget);
-    focusSpot = new THREE.SpotLight(0xcfeee4, 0, 22, 0.6, 0.95, 1.2);
+    focusSpot = new THREE.SpotLight(0xf0f6ff, 0, 22, 0.68, 0.95, 1.2);
     focusSpot.position.set(0, 7.3, 0);
     focusSpot.target = focusTarget;
     scene.add(focusSpot);
@@ -169,21 +147,21 @@
     c.width = 256; c.height = 128;
     const x = c.getContext('2d');
     const sky = x.createLinearGradient(0, 0, 0, 128);
-    sky.addColorStop(0, '#081a1f');
-    sky.addColorStop(0.42, '#051014');
-    sky.addColorStop(0.55, '#03080a');
-    sky.addColorStop(1, '#010405');
-    x.fillStyle = sky; x.fillRect(0, 0, 256, 128);
-    // Lichtbandleisten der Halle als helle Streifen
-    x.fillStyle = 'rgba(120,230,210,.30)';
-    for (let i = 0; i < 7; i++) x.fillRect(i * 37, 12, 22, 5);
-    x.fillStyle = 'rgba(150,240,225,.10)';
-    for (let i = 0; i < 7; i++) x.fillRect(i * 37 - 4, 8, 30, 13);
-    // ein warmer Glut-Akzent (Feuerseite)
-    const warm = x.createRadialGradient(196, 92, 2, 196, 92, 48);
-    warm.addColorStop(0, 'rgba(255,140,60,.40)');
-    warm.addColorStop(1, 'rgba(255,120,40,0)');
-    x.fillStyle = warm; x.fillRect(120, 40, 136, 88);
+    sky.addColorStop(0, '#777f84');
+    sky.addColorStop(0.42, '#56616a');
+    sky.addColorStop(0.55, '#394044');
+    sky.addColorStop(1, '#4c4946');
+    x.fillStyle = sky;
+    x.fillRect(0, 0, 256, 128);
+    for (let i = 0; i < 8; i++) {
+      x.fillStyle = 'rgba(221,231,241,.3)';
+      x.fillRect(i * 32, 27, 20, 12);
+      x.fillStyle = '#fff9ec';
+      x.fillRect(i * 32 + 2, 30, 16, 3);
+    }
+    x.fillStyle = '#b8c2c9';
+    x.fillRect(23, 50, 37, 11);
+    x.fillRect(153, 57, 20, 8);
 
     const tex = new THREE.CanvasTexture(c);
     tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -201,7 +179,7 @@
     scene.traverse(o => {
       const m = o.material;
       if (!m || m.isShaderMaterial || !('envMapIntensity' in m)) return;
-      m.envMapIntensity = o === floorMesh ? 0.12 : (m.metalness > 0.5 ? 0.34 : 0.18);
+      m.envMapIntensity = o === floorMesh ? 0.29 : (m.metalness > 0.45 ? 0.52 : 0.24);
     });
   }
 
@@ -210,7 +188,7 @@
   let floorMesh;
   function buildShell() {
     const floorMat = new THREE.MeshStandardMaterial({
-      map: gridTexture(), color: 0x0a1216, roughness: 0.72, metalness: 0.35
+      ...HALL_SURFACES.floor(), color: 0x687077, bumpScale: 0.013, roughness: 0.65, metalness: 0.12
     });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 62), floorMat);
     floor.rotation.x = -Math.PI / 2;
@@ -219,8 +197,15 @@
     floorMesh = floor;
     scene.add(floor);
 
+    const entryMat = new THREE.MeshStandardMaterial({ color: 0x555c60, roughness: 0.78, metalness: 0.08 });
+    const entryFloor = new THREE.Mesh(new THREE.PlaneGeometry(34, 12), entryMat);
+    entryFloor.rotation.x = -Math.PI / 2;
+    entryFloor.position.z = 35;
+    entryFloor.receiveShadow = true;
+    scene.add(entryFloor);
+
     const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x070d11, roughness: 0.9, metalness: 0.1, side: THREE.DoubleSide
+      color: 0x2b333b, roughness: 0.87, metalness: 0.05, side: THREE.DoubleSide
     });
     for (const sx of [-1, 1]) {
       const w = new THREE.Mesh(new THREE.PlaneGeometry(62, 8), wallMat);
@@ -234,31 +219,31 @@
 
     // Stirnwand mit Hallenmund (Türöffnung 13,2 breit)
     const frontMat = new THREE.MeshStandardMaterial({
-      color: 0x0a1418, roughness: 0.8, metalness: 0.25, side: THREE.DoubleSide
+      color: 0x282f36, roughness: 0.73, metalness: 0.22, side: THREE.DoubleSide
     });
     for (const sx of [-1, 1]) {
       const seg = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 8), frontMat);
-      seg.position.set(sx * 10.2, 4, 26);
+      seg.position.set(sx * 10.8, 4, 26);
       scene.add(seg);
     }
     const header = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.8, 0.5), frontMat);
     header.position.set(0, 7.6, 26);
     scene.add(header);
     const mouth = new THREE.Mesh(new THREE.PlaneGeometry(13.2, 0.06),
-      new THREE.MeshBasicMaterial({ color: 0x00d2b0, side: THREE.DoubleSide }));
+      new THREE.MeshBasicMaterial({ color: 0x707c81, side: THREE.DoubleSide }));
     mouth.position.set(0, 0.03, 26);
     scene.add(mouth);
 
     // Decke + Lichtleisten
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(30, 62),
-      new THREE.MeshStandardMaterial({ color: 0x060b0e, roughness: 1 }));
+      new THREE.MeshStandardMaterial({ color: 0x202831, roughness: 0.94 }));
     ceil.rotation.x = Math.PI / 2;
     ceil.position.set(0, 8, -2);
     scene.add(ceil);
-    const barMat = new THREE.MeshBasicMaterial({ color: 0x0a6157, fog: true });
+    const barMat = new THREE.MeshBasicMaterial({ color: 0xe1eafa, fog: true });
     const barHousingMat = new THREE.MeshStandardMaterial({ color: 0x1a252b, roughness: 0.5, metalness: 0.7 });
     for (let z = -28; z <= 24; z += 4) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(9, 0.05, 0.16), barMat.clone());
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.035, 0.22), barMat.clone());
       bar.position.set(0, 7.85, z);
       scene.add(bar);
       ceilBars.push(bar);
@@ -280,18 +265,30 @@
     // Glastrennwand + Schiebetüren an der Hallenmündung
     G.doors = new THREE.Group();
     const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x0d3b3d, transparent: true, opacity: 0.16, roughness: 0.1, metalness: 0.4, side: THREE.DoubleSide
+      color: 0x809daa, transparent: true, opacity: 0.18, roughness: 0.13, metalness: 0.24,
+      depthWrite: false, side: THREE.DoubleSide
     });
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x0e2b2c, roughness: 0.5, metalness: 0.7 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x626c72, roughness: 0.4, metalness: 0.66 });
     for (const sx of [-1, 1]) {
       const d = new THREE.Group();
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 7.2), glassMat);
       pane.position.set(sx * 3.2, 3.6, 0);
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 7.2, 0.14), frameMat);
-      edge.position.set(sx * 6.4, 3.6, 0);
-      const sill = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.12, 0.2), frameMat);
-      sill.position.set(sx * 3.2, 7.2, 0);
-      d.add(pane, edge, sill);
+      d.add(pane);
+      for (const x of [sx * 0.075, sx * 6.4]) {
+        const stile = new THREE.Mesh(new THREE.BoxGeometry(0.15, 7.2, 0.17), frameMat);
+        stile.position.set(x, 3.6, 0);
+        d.add(stile);
+      }
+      for (const y of [0.13, 7.12]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.22, 0.2), frameMat);
+        rail.position.set(sx * 3.2, y, 0);
+        d.add(rail);
+      }
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(6.1, 0.13),
+        new THREE.MeshBasicMaterial({ color: 0xc5ced0, transparent: true, opacity: 0.32,
+          side: THREE.DoubleSide, depthWrite: false }));
+      band.position.set(sx * 3.2, 2.5, 0.012);
+      d.add(band);
       G.doors.add(d);
       if (sx < 0) doorL = d; else doorR = d;
     }
@@ -303,10 +300,10 @@
   let blades, bladeColors, actuators, actColors;
   const rackMats = [];
   const ledMats = [];
-  const rackBase = new THREE.Color(0x0c161b);
-  const ledBase = new THREE.Color(0x17a68d);
+  const rackBase = new THREE.Color(0x171f28);
+  const ledBase = new THREE.Color(0x559f87);
   function buildRacks() {
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x101c22, roughness: 0.55, metalness: 0.6 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x242c33, roughness: 0.44, metalness: 0.53 });
     const postGeo = new THREE.BoxGeometry(0.1, 4, 0.1);
     const panelGeo = new THREE.BoxGeometry(0.06, 4, 1.5);
     const capGeo = new THREE.BoxGeometry(2.1, 0.14, 1.6);
@@ -320,7 +317,7 @@
       g.position.copy(p);
 
       const shellMat = new THREE.MeshStandardMaterial({
-        color: 0x0c161b, roughness: 0.5, metalness: 0.65,
+        color: 0x171f28, roughness: 0.46, metalness: 0.48,
         emissive: new THREE.Color(0x000000), emissiveIntensity: 1
       });
       rackMats.push(shellMat);
@@ -348,24 +345,21 @@
         cap.position.set(0, y, 0);
         g.add(cap);
       }
-      // Frontscheibe (Gangseite) — kaum sichtbar, nur als Glasrand
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 3.8),
-        new THREE.MeshStandardMaterial({
-          color: 0x04141a, transparent: true, opacity: 0.07, roughness: 0.06, metalness: 0.18,
-          side: THREE.DoubleSide
-        }));
-      glass.rotation.y = faceX > 0 ? Math.PI / 2 : -Math.PI / 2;
-      glass.position.set(faceX * 1.03, 2, 0);
-      g.add(glass);
+      // Folded side panels leave the front mounting rails and service bays exposed.
+      for (const z of [-0.78, 0.78]) {
+        const skin = new THREE.Mesh(new THREE.BoxGeometry(1.88, 3.7, 0.072), shellMat);
+        skin.position.set(0, 2.02, z);
+        g.add(skin);
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.012, 3.56, 0.018), frameMat);
+        seam.position.set(-faceX * 0.69, 2.02, z * 1.054);
+        g.add(seam);
+      }
 
-      // LED-Leisten an der Gangseite — machen die Racks lesbar
       const lm = ledMat.clone();
       ledMats.push(lm);
-      for (const sz of [-0.82, 0.82]) {
-        const led = new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.5, 0.07), lm);
-        led.position.set(faceX * 1.07, 2.0, sz);
-        g.add(led);
-      }
+      const status = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.038, 0.17), lm);
+      status.position.set(faceX * 1.056, 3.78, 0.54);
+      g.add(status);
 
       // Sensor-Pods top/bottom
       for (const y of [3.7, 0.32]) {
@@ -384,34 +378,57 @@
       RACKS.push(g);
     }
 
-    // 200 Blades als Instanz (20 je Rack) — Geräte-Einsübe, bündig an der Gangseite
-    const bladeGeo = new THREE.BoxGeometry(0.92, 0.085, 1.24);
-    blades = new THREE.InstancedMesh(bladeGeo,
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.55 }), 200);
+    // Rack units share four face maps. Device cases and status LEDs are separate batches.
     const m = new THREE.Matrix4();
+    const mount = new THREE.Object3D();
+    const faceSets = Array.from({ length: 4 }, (_, type) => new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1.24, 1),
+      new THREE.MeshStandardMaterial({ map: HALL_SURFACES.serverFace(type), roughness: 0.52, metalness: 0.32 }),
+      200
+    ));
+    const faceCounts = [0, 0, 0, 0];
+    const cases = new THREE.InstancedMesh(new THREE.BoxGeometry(0.92, 1, 1.24),
+      new THREE.MeshStandardMaterial({ color: 0x1c2329, roughness: 0.62, metalness: 0.32 }), 200);
+    blades = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.024, 0.024),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }), 200);
     bladeColors = new Float32Array(200 * 3);
-    let b = 0;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < RACK_POS.length; i++) {
       const p = RACK_POS[i];
-      const bx = p.x + (p.x < 0 ? 0.44 : -0.44);
-      for (let s = 0; s < 20; s++) {
-        const y = 0.35 + s * 0.172;
-        m.makeTranslation(bx, y, p.z);
+      const face = p.x < 0 ? 1 : -1;
+      for (let slot = 0; slot < 20; slot++) {
+        const b = i * 20 + slot;
+        const type = (slot + i) % 9 === 0 ? 2 : (slot + i * 2) % 11 === 0 ? 3 : slot % 3 === 0 ? 1 : 0;
+        const y = 0.43 + slot * 0.157;
+        const h = type === 3 ? 0.147 : type === 2 ? 0.104 : 0.133;
+        const dz = face * 0.55;
+        m.makeScale(1, h, 1).setPosition(p.x + face * 0.47, y, p.z);
+        cases.setMatrixAt(b, m);
+        mount.position.set(p.x + face * 0.934, y, p.z);
+        mount.rotation.y = face * Math.PI / 2;
+        mount.scale.y = h;
+        mount.updateMatrix();
+        faceSets[type].setMatrixAt(faceCounts[type]++, mount.matrix);
+
+        m.makeTranslation(p.x + face * 0.943, y - h * 0.2, p.z - dz);
         blades.setMatrixAt(b, m);
-        const led = Math.random();
-        const c = led > 0.965 ? [0.07, 0.52, 0.45] : led > 0.905 ? [0.5, 0.3, 0.09] : [0.03, 0.1, 0.12];
-        bladeColors[b * 3] = c[0]; bladeColors[b * 3 + 1] = c[1]; bladeColors[b * 3 + 2] = c[2];
-        blades.setColorAt(b, new THREE.Color(c[0], c[1], c[2]));
-        b++;
+        const c = slot % 7 === 0 ? [0.72, 0.35, 0.04] : [0.08, 0.53, 0.26];
+        bladeColors.set(c, b * 3);
+        blades.setColorAt(b, new THREE.Color(...c));
       }
     }
+    faceSets.forEach((mesh, type) => {
+      mesh.count = faceCounts[type];
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+    });
+    cases.instanceMatrix.needsUpdate = true;
     blades.instanceMatrix.needsUpdate = true;
-    if (blades.instanceColor) blades.instanceColor.needsUpdate = true;
-    blades.castShadow = true;
-    scene.add(blades);
+    blades.instanceColor.needsUpdate = true;
+    scene.add(cases, blades);
 
     // 80 Aktuatoren als Instanz (8 je Rack, an der Gangseite)
-    actuators = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.055, 0),
+    actuators = new THREE.InstancedMesh(new THREE.SphereGeometry(0.034, 8, 6),
       new THREE.MeshBasicMaterial({ color: 0xffffff }), 80);
     actColors = new Float32Array(80 * 3);
     let a = 0;
@@ -586,10 +603,9 @@
   }
 
   /* ── Feuer-Schicht: Rauch, Funken, Glut, Schockwelle ──────── */
-  let smoke, smokeLife, smokeVel, embers, emberVel, emberLife, glowBox, shock, shockT;
+  let smoke, smokeLife, smokeVel, embers, emberVel, emberLife, flames, flameUniforms, shock, shockT;
   function buildFireFx() {
-    // Rauch
-    const ns = 240;
+    const ns = 180;
     const sp = new Float32Array(ns * 3);
     const ss = new Float32Array(ns);
     const sa = new Float32Array(ns);
@@ -601,7 +617,7 @@
     g2.setAttribute('aSize', new THREE.BufferAttribute(ss, 1));
     g2.setAttribute('aAlpha', new THREE.BufferAttribute(sa, 1));
     smoke = new THREE.Points(g2, new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: softSprite(true) }, uFill: { value: 0 } },
+      uniforms: { uMap: { value: softSprite(true) }, uFill: { value: 0 }, uTime: { value: 0 } },
       transparent: true, depthWrite: false, blending: THREE.NormalBlending,
       vertexShader: `
         attribute float aSize; attribute float aAlpha;
@@ -609,18 +625,25 @@
         varying float vA;
         void main(){
           vec4 mv = modelViewMatrix*vec4(position,1.0);
-          vA = aAlpha*(0.35+uFill*0.65);
-          gl_PointSize = clamp(aSize*(64.0/max(-mv.z,1.1)), 1.0, 170.0);
+          vA = aAlpha*(0.55+uFill*0.45);
+          gl_PointSize = clamp(aSize*(160.0/max(-mv.z,1.1)), 1.0, 240.0);
           gl_Position = projectionMatrix*mv;
         }`,
       fragmentShader: `
-        uniform sampler2D uMap; varying float vA;
+        uniform sampler2D uMap;
+        uniform float uTime;
+        varying float vA;
         void main(){
-          vec4 t = texture2D(uMap, gl_PointCoord);
-          gl_FragColor = vec4(vec3(0.10,0.11,0.13)*t.r*2.4 + vec3(0.02), t.a*vA);
+          vec2 p = gl_PointCoord;
+          vec2 drift = 0.08 * vec2(sin(p.y * 15.0 + uTime), cos(p.x * 12.0 - uTime));
+          float density = texture2D(uMap, p + drift).a * sqrt(texture2D(uMap, p).a);
+          float curls = 0.75 + 0.25 * cos(p.x * 13.0 + sin(p.y * 12.0 - uTime) * 2.0);
+          gl_FragColor = vec4(mix(vec3(.014,.016,.019), vec3(.093,.063,.044), p.y),
+            density * vA * curls);
         }`
     }));
     smoke.frustumCulled = false;
+    smoke.renderOrder = 2;
     scene.add(smoke);
 
     // Funken
@@ -656,14 +679,7 @@
     embers.frustumCulled = false;
     scene.add(embers);
 
-    // Glutwürfel am Rack
-    glowBox = new THREE.Mesh(new THREE.BoxGeometry(2.35, 4.25, 1.85),
-      new THREE.MeshBasicMaterial({
-        color: 0xff5a1e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
-        depthWrite: false, side: THREE.BackSide
-      }));
-    glowBox.position.set(FIRE_AT.x, 2.05, FIRE_AT.z);
-    scene.add(glowBox);
+    buildFlames();
 
     // Schockwelle (Flashover)
     shock = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 64),
@@ -678,14 +694,88 @@
     shockT = -1;
   }
 
+  function buildFlames() {
+    flameUniforms = { uTime: { value: 0 }, uLevel: { value: 0 } };
+    const base = new THREE.ShaderMaterial({
+      uniforms: { ...flameUniforms, uSeed: { value: 0 } },
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform float uTime, uLevel, uSeed;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          vec2 s = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1,0)), s.x),
+            mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), s.x), s.y);
+        }
+        void main() {
+          float y = vUv.y;
+          vec2 p = vec2(vUv.x * 5.0 + uSeed, y * 4.1 - uTime * 2.9);
+          float eddies = noise(p) * .58 + noise(p * 2.1) * .28 + noise(p * 4.3) * .14;
+          float filaments = noise(vec2(p.x * 3.8, p.y * 1.24)
+            + vec2(noise(p * 1.7) * 2.3, 0.0));
+          float bend = (noise(vec2(uTime * 1.7 + uSeed, y * 4.7)) - .5) * y * .68;
+          float edge = abs(vUv.x - .5 + bend);
+          float taper = .46 - y * .36;
+          float body = (taper - edge) * 1.42 + (eddies - .49) * (.83 + y * .87);
+          body -= smoothstep(.54, 1.0, y) * .49;
+          float border = smoothstep(0.0, .15, vUv.x) * (1.0 - smoothstep(.85, 1.0, vUv.x));
+          float openings = smoothstep(.14, .72, filaments + body * .42);
+          float alpha = smoothstep(-.05, .18, body) * smoothstep(0.0, .15, y)
+            * border * uLevel * (.42 + .58 * openings);
+          float core = smoothstep(.15, .57, body + .21 * (filaments - .5)) * (1.0 - smoothstep(.25, .86, y));
+          vec3 hot = mix(vec3(.67,.028,.003), vec3(1.0,.24,.014), smoothstep(.02,.30,body));
+          hot = mix(hot, vec3(1.0,.83,.35), core);
+          gl_FragColor = vec4(hot, alpha * .88);
+          #include <encodings_fragment>
+        }
+      `
+    });
+    const geo = new THREE.PlaneGeometry(1, 1);
+    flames = new THREE.Group();
+    const tongues = [
+      [-1.12, 0.7, -0.35, 0.90, 2.40, -1.71],
+      [-1.26, 1.0, 0.24, 1.08, 2.96, -1.4],
+      [-1.02, 1.7, 0.5, 0.78, 2.12, -1.95],
+      [-1.14, 0.5, 0.59, 0.65, 2.06, -1.03],
+      [-1.27, 1.9, -0.17, 0.76, 2.48, -1.12]
+    ];
+    tongues.forEach(([x, y, z, width, height, angle], i) => {
+      const mat = i === 0 ? base : base.clone();
+      Object.assign(mat.uniforms, flameUniforms);
+      mat.uniforms.uSeed.value = i * 7.4;
+      const flame = new THREE.Mesh(geo, mat);
+      flame.position.set(x, y, z);
+      flame.rotation.y = angle;
+      flame.userData.height = height;
+      flame.userData.base = y;
+      flame.scale.set(width, height, 1);
+      flames.add(flame);
+    });
+    flames.position.copy(FIRE_AT);
+    flames.visible = false;
+    scene.add(flames);
+  }
+
   function resetSmoke(i, sp, vel, life, anywhere) {
     const j = i * 3;
-    const spread = anywhere ? 6 : 1;
-    sp[j] = FIRE_AT.x + (Math.random() - 0.5) * spread;
-    sp[j + 1] = 0.4 + Math.random() * (anywhere ? 6 : 1.6);
+    const spread = anywhere ? 1.5 : 0.78;
+    sp[j] = FIRE_AT.x - 1.04 + (Math.random() - 0.5) * spread;
+    sp[j + 1] = 2.38 + Math.random() * (anywhere ? 3.6 : 0.94);
     sp[j + 2] = FIRE_AT.z + (Math.random() - 0.5) * spread;
-    vel[j] = (Math.random() - 0.5) * 0.25;
-    vel[j + 1] = 0.28 + Math.random() * 0.55;
+    vel[j] = -0.07 - Math.random() * 0.35;
+    vel[j + 1] = 0.61 + Math.random() * 1.15;
     vel[j + 2] = (Math.random() - 0.5) * 0.25;
     life[i] = Math.random();
     if (!smoke) return;
@@ -696,7 +786,7 @@
 
   function resetEmber(i, ep, vel, life) {
     const j = i * 3;
-    ep[j] = FIRE_AT.x + (Math.random() - 0.5) * 1.5;
+    ep[j] = FIRE_AT.x - 1.08 + (Math.random() - 0.5) * 0.61;
     ep[j + 1] = 0.3 + Math.random() * 2.6;
     ep[j + 2] = FIRE_AT.z + (Math.random() - 0.5) * 1.5;
     vel[j] = (Math.random() - 0.5) * 0.55;
@@ -869,20 +959,61 @@
   let people = [], evacOn = 0;
   function buildPeople() {
     G.people = new THREE.Group();
-    const bodyMat = () => new THREE.MeshStandardMaterial({
-      color: 0x0b2a2c, emissive: new THREE.Color(0x8ff3e4), emissiveIntensity: 0.45,
-      roughness: 0.5, metalness: 0.2
-    });
+    const fabric = new THREE.MeshStandardMaterial({ color: 0x252d35, roughness: 0.95 });
+    const shoes = new THREE.MeshStandardMaterial({ color: 0x171a20, roughness: 0.87 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0x78513e, roughness: 0.82 });
+    const torsoGeo = new THREE.CylinderGeometry(0.2, 0.16, 0.39, 12);
+    const limbGeo = new THREE.CylinderGeometry(1, 0.78, 1, 8);
+    const ovalGeo = new THREE.SphereGeometry(1, 12, 8);
+    const shoeGeo = new THREE.BoxGeometry(0.11, 0.08, 0.23);
     const spots = [[-3.4, -6], [-1.8, 4], [2.4, -10], [3.0, 6], [-2.6, 12], [1.2, -1]];
     for (const [x, z] of spots) {
       const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.9, 8), bodyMat());
-      body.position.y = 0.45;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), bodyMat());
-      head.position.y = 1.02;
-      g.add(body, head);
+      const vest = new THREE.MeshStandardMaterial({
+        color: 0xac8f38, roughness: 0.8, emissiveIntensity: 0.08
+      });
+      const torso = new THREE.Mesh(torsoGeo, vest);
+      torso.position.y = 1.22;
+      torso.scale.z = 0.61;
+      const helmet = new THREE.Mesh(ovalGeo, vest);
+      helmet.position.y = 1.64;
+      helmet.scale.set(0.13, 0.071, 0.135);
+      const brim = new THREE.Mesh(ovalGeo, vest);
+      brim.position.set(0, 1.605, 0.021);
+      brim.scale.set(0.145, 0.017, 0.159);
+      const head = new THREE.Mesh(ovalGeo, skin);
+      head.position.y = 1.53;
+      head.scale.set(0.089, 0.108, 0.087);
+      g.add(torso, head, helmet, brim);
+
+      const arms = [], legs = [];
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Group();
+        arm.position.set(side * 0.195, 1.35, 0);
+        arm.rotation.z = side * 0.09;
+        const sleeve = new THREE.Mesh(limbGeo, fabric);
+        sleeve.position.y = -0.21;
+        sleeve.scale.set(0.061, 0.43, 0.066);
+        const hand = new THREE.Mesh(ovalGeo, skin);
+        hand.position.y = -0.445;
+        hand.scale.set(0.041, 0.065, 0.043);
+        arm.add(sleeve, hand);
+        arms.push(arm);
+
+        const leg = new THREE.Group();
+        leg.position.set(side * 0.085, 1.02, 0);
+        const trousers = new THREE.Mesh(limbGeo, fabric);
+        trousers.position.y = -0.48;
+        trousers.scale.set(0.076, 0.96, 0.082);
+        const boot = new THREE.Mesh(shoeGeo, shoes);
+        boot.position.set(0, -0.976, 0.048);
+        leg.add(trousers, boot);
+        legs.push(leg);
+        g.add(arm, leg);
+      }
       g.position.set(x, 0, z);
-      g.userData = { home: new THREE.Vector3(x, 0, z), phase: Math.random() * TAU, trapped: false };
+      g.userData = { home: new THREE.Vector3(x, 0, z), phase: Math.random() * TAU,
+        trapped: false, vest, arms, legs };
       G.people.add(g);
       people.push(g);
     }
@@ -968,61 +1099,16 @@
   function setupPost() {
     try {
       if (!THREE.EffectComposer || !THREE.UnrealBloomPass) { usePost = false; return; }
-      const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, {
-        minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat
-      });
-      composer = new THREE.EffectComposer(renderer, rt);
+      composer = new THREE.EffectComposer(renderer);
       composer.addPass(new THREE.RenderPass(scene, camera));
-      bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.4, 0.8);
+      bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.32, 0.83);
       composer.addPass(bloomPass);
       if (THREE.GammaCorrectionShader) {
         gammaPass = new THREE.ShaderPass(THREE.GammaCorrectionShader);
         composer.addPass(gammaPass);
       }
-      if (THREE.ShaderPass) {
-        // Miniatur-Optik: winzige Unschärfe zu den Bildrändern hin, Mitte bleibt knackscharf
-        edgePass = new THREE.ShaderPass({
-          uniforms: {
-            tDiffuse: { value: null },
-            uAmount: { value: 0.0028 },
-            uInner: { value: 0.26 },
-            uOuter: { value: 1.02 },
-            uAspect: { value: innerWidth / innerHeight }
-          },
-          vertexShader: [
-            'varying vec2 vUv;',
-            'void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }'
-          ].join('\n'),
-          fragmentShader: [
-            'uniform sampler2D tDiffuse;',
-            'uniform float uAmount, uInner, uOuter, uAspect;',
-            'varying vec2 vUv;',
-            'void main(){',
-            '  vec2 c = vUv - 0.5;',
-            '  float d = length(vec2(c.x * uAspect, c.y));',
-            '  float k = clamp((d - uInner) / max(0.001, uOuter - uInner), 0.0, 1.0);',
-            '  float r = uAmount * k * k;',
-            '  vec4 s = texture2D(tDiffuse, vUv);',
-            '  if (r < 0.00025) { gl_FragColor = s; return; }',
-            '  vec2 ox = vec2(r / uAspect, 0.0), oy = vec2(0.0, r), od = vec2(r * 0.72 / uAspect, r * 0.72);',
-            '  vec4 a = s * 0.28;',
-            '  a += texture2D(tDiffuse, vUv + ox) * 0.12;',
-            '  a += texture2D(tDiffuse, vUv - ox) * 0.12;',
-            '  a += texture2D(tDiffuse, vUv + oy) * 0.12;',
-            '  a += texture2D(tDiffuse, vUv - oy) * 0.12;',
-            '  a += texture2D(tDiffuse, vUv + od) * 0.06;',
-            '  a += texture2D(tDiffuse, vUv - od) * 0.06;',
-            '  a += texture2D(tDiffuse, vUv + vec2(od.x, -od.y)) * 0.06;',
-            '  a += texture2D(tDiffuse, vUv - vec2(od.x, -od.y)) * 0.06;',
-            '  gl_FragColor = a;',
-            '}'
-          ].join('\n')
-        });
-        composer.addPass(edgePass);
-      }
       if (THREE.FXAAShader) {
         fxaaPass = new THREE.ShaderPass(THREE.FXAAShader);
-        fxaaPass.material.uniforms['resolution'].value.set(1 / (innerWidth * 1.5), 1 / (innerHeight * 1.5));
         composer.addPass(fxaaPass);
       }
     } catch (e) { usePost = false; composer = null; }
@@ -1086,7 +1172,12 @@
     const maxPx = quality === 0 ? 1.2e6 : quality === 1 ? 2.2e6 : 3.6e6;
     const css = Math.max(1, innerWidth * innerHeight);
     const r = Math.min(devicePixelRatio || 1, Math.sqrt(maxPx / css));
-    renderer.setPixelRatio(Math.max(0.65, r));
+    const scale = Math.max(0.65, r) * (quality === 0 ? 0.78 : quality === 1 ? 0.92 : 1);
+    renderer.setPixelRatio(scale);
+    if (composer) composer.setPixelRatio(scale);
+    if (fxaaPass) fxaaPass.material.uniforms.resolution.value.set(
+      1 / Math.max(1, innerWidth * scale), 1 / Math.max(1, innerHeight * scale)
+    );
   }
 
   function setQuality(q) {
@@ -1094,9 +1185,9 @@
     applyPixelRatio();
     if (bloomPass) bloomPass.enabled = q >= 1;
     if (fxaaPass) fxaaPass.enabled = q >= 1;
-    if (edgePass) edgePass.enabled = q >= 1;
     if (dust) dust.visible = q >= 1;
     renderer.shadowMap.enabled = q >= 1;
+    if (q >= 1) renderer.shadowMap.needsUpdate = true;
   }
 
   /* ═══════════════ TICK ═══════════════ */
@@ -1120,15 +1211,23 @@
 
     // ── Feuer
     const fl = state.fireLevel;
-    fireLight.intensity = fl * (13 + Math.sin(t * 9.3) * 4 + Math.sin(t * 21.7) * 2.5);
+    fireLight.intensity = fl * (10.5 + Math.sin(t * 9.3) * 2.3 + Math.sin(t * 21.7) * 1.4);
     fireLight.color.setRGB(1.0, 0.30 + (1 - fl) * 0.24, 0.09);
     fireLight.position.set(
       FIRE_AT.x - 1.2 + Math.sin(t * 1.7) * 0.2,
       1.4 + fl * 1.8,
       FIRE_AT.z + Math.cos(t * 1.3) * 0.2
     );
-    glowBox.material.opacity = fl * 0.38;
-    glowBox.scale.setScalar(1 + fl * 0.06 + Math.sin(t * 6.5) * 0.012);
+    const isActiveFire = state.firePhase !== 'suppressed' && state.firePhase !== 'burnt';
+    const flameLevel = isActiveFire ? THREE.MathUtils.smoothstep(fl, 0.09, 0.8) : 0;
+    flameUniforms.uTime.value = t;
+    flameUniforms.uLevel.value += (flameLevel - flameUniforms.uLevel.value) * Math.min(1, dt * 5);
+    const flameHeight = 0.26 + 0.86 * flameUniforms.uLevel.value;
+    flames.visible = flameUniforms.uLevel.value > 0.008;
+    for (const flame of flames.children) {
+      flame.scale.y = flame.userData.height * flameHeight;
+      flame.position.y = flame.userData.base + flame.scale.y * 0.5;
+    }
     // ── Regie: ein Abschnitt ist wichtig, der Rest wird unwichtig ──
     const fa = state.focusAmt;
     const wOf = (x, z) => {
@@ -1138,40 +1237,41 @@
     for (let i = 0; i < 10; i++) {
       const p = RACK_POS[i], w = wOf(p.x, p.z);
       state.focusW[i] = w;
-      rackMats[i].color.copy(rackBase).multiplyScalar(0.22 + 0.78 * w);
+      rackMats[i].color.copy(rackBase).multiplyScalar(0.64 + 0.36 * w);
       ledMats[i].color.copy(ledBase).multiplyScalar(0.14 + 0.86 * w);
     }
     if (blades && blades.instanceColor && t - lastBladeDim > 0.22) {
       lastBladeDim = t;
       for (let i = 0; i < 200; i++) {
-        const k = 0.2 + 0.8 * state.focusW[(i / 20) | 0];
+        const activity = Math.sin(t * (3 + i % 4) + i * 1.91) > 0.72 ? 0.22 : 1;
+        const k = (0.2 + 0.8 * state.focusW[(i / 20) | 0]) * activity;
         tmpCol.setRGB(bladeColors[i * 3] * k, bladeColors[i * 3 + 1] * k, bladeColors[i * 3 + 2] * k);
         blades.setColorAt(i, tmpCol);
       }
       blades.instanceColor.needsUpdate = true;
     }
     if (hemiLight) {
-      hemiLight.intensity = 0.85 * (1 - fa * 0.60);
-      keyLight.intensity = 0.85 * (1 - fa * 0.52);
-      fillLight.intensity = 0.45 * (1 - fa * 0.72);
-      focusSpot.intensity = fa * 8.5;
+      hemiLight.intensity = 0.53 * (1 - fa * 0.23);
+      keyLight.intensity = 1.05 * (1 - fa * 0.36);
+      fillLight.intensity = 0.43 * (1 - fa * 0.38);
+      focusSpot.intensity = fa * 2.0;
       focusSpot.position.set(state.focusX * 0.55, 7.2, state.focusZ + 1.4);
       focusTarget.position.set(state.focusX, 1.9, state.focusZ);
     }
-    scene.fog.density = 0.0165 + fa * 0.013 + state.smokeFill * 0.028;
-    if (edgePass) edgePass.material.uniforms['uAmount'].value = 0.0022 + fa * 0.0026;
+    scene.fog.density = 0.012 + fa * 0.004 + state.smokeFill * 0.009;
 
     const rm = rackMats[FIRE_RACK];
     const heatC = state.firePhase === 'burnt' ? 0x120a08 : 0xff4a1c;
     rm.emissive.setHex(heatC);
-    rm.emissiveIntensity = state.firePhase === 'burnt' ? fl * 0.12 : fl * 0.5;
+    rm.emissiveIntensity = state.firePhase === 'burnt' ? fl * 0.015 : fl * 0.075;
     for (let i = 0; i < 10; i++) {
       const d = Math.abs(i - FIRE_RACK);
       state.heat[i] = Math.max(0, fl * (d === 0 ? 1 : 0.42 / d));
     }
 
     // Rauch
-    if (smoke) {
+    smoke.visible = fl > 0.015;
+    if (smoke.visible) {
       const sp = smoke.geometry.attributes.position.array;
       const sa = smoke.geometry.attributes.aAlpha.array;
       const ss = smoke.geometry.attributes.aSize.array;
@@ -1184,17 +1284,19 @@
         sp[j + 1] += smokeVel[j + 1] * dt * (0.4 + rate);
         sp[j + 2] += smokeVel[j + 2] * dt;
         const life = smokeLife[i];
-        sa[i] = Math.sin(life * Math.PI) * (0.015 + rate * 0.62);
-        ss[i] = 1.1 + life * 4.4;
+        sa[i] = Math.sin(life * Math.PI) * rate * 0.71;
+        ss[i] = 0.55 + life * 5.8;
       }
       smoke.geometry.attributes.position.needsUpdate = true;
       smoke.geometry.attributes.aAlpha.needsUpdate = true;
       smoke.geometry.attributes.aSize.needsUpdate = true;
       smoke.material.uniforms.uFill.value = rate;
+      smoke.material.uniforms.uTime.value = t;
     }
 
     // Funken
-    if (embers) {
+    embers.visible = flameUniforms.uLevel.value > 0.05;
+    if (embers.visible) {
       const ep = embers.geometry.attributes.position.array;
       const ea = embers.geometry.attributes.aAlpha.array;
       for (let i = 0; i < ea.length; i++) {
@@ -1238,9 +1340,9 @@
     for (let i = 0; i < ceilBars.length; i++) {
       const b = ceilBars[i];
       const dim = (1 - state.fireLevel * 0.55) * (0.18 + 0.82 * wOf(0, b.position.z));
-      b.material.color.setRGB(0.03 * dim, 0.30 * dim, 0.27 * dim);
+      b.material.color.setRGB(0.85 * dim, 0.94 * dim, dim);
     }
-    for (const p of stripLights) p.intensity = 0.35 * (1 - state.fireLevel * 0.6) * (0.15 + 0.85 * wOf(0, p.position.z));
+    for (const p of stripLights) p.intensity = 1.26 * (1 - state.fireLevel * 0.45) * (0.52 + 0.48 * wOf(0, p.position.z));
 
     // ── Sensorpunkte / Lattice
     sensorUni.uTime.value = t;
@@ -1268,16 +1370,6 @@
       latticeUni.uTime.value = t;
       latticeUni.uOpacity.value = state.groupT.lattice;
       G.lattice.visible = state.groupT.lattice > 0.02;
-    }
-
-    // Blades: einige LEDs blinken
-    if (blades && Math.floor(t * 12) % 2 === 0) {
-      const i = Math.floor(Math.random() * 200);
-      const on = Math.random() > 0.84;
-      const c = on ? [0.08, 0.55, 0.48] : [0.03, 0.1, 0.12];
-      bladeColors[i * 3] = c[0]; bladeColors[i * 3 + 1] = c[1]; bladeColors[i * 3 + 2] = c[2];
-      blades.setColorAt(i, new THREE.Color(c[0], c[1], c[2]));
-      blades.instanceColor.needsUpdate = true;
     }
 
     // ── Türen
@@ -1316,25 +1408,27 @@
       for (const p of people) {
         const u = p.userData;
         if (u.trapped) {
-          p.position.x = u.home.x + Math.sin(t * 9 + u.phase) * 0.05;
-          p.position.z = u.home.z;
-          p.children[0].material.emissive.setRGB(1.0, 0.28, 0.12);
-          p.children[1].material.emissive.setRGB(1.0, 0.28, 0.12);
-          continue;
-        }
-        if (evacOn > 0.5) {
-          const target = u.home.clone().setX(u.home.x * 0.2).setZ(24);
-          tmpV.copy(target);
-          p.position.lerp(tmpV, dt * 0.55);
-          p.children[0].material.emissive.setRGB(0.55, 1.0, 0.75);
-          p.children[1].material.emissive.setRGB(0.55, 1.0, 0.75);
+          tmpV.copy(u.home);
+          tmpV.x += Math.sin(t * 9 + u.phase) * 0.05;
+        } else if (evacOn > 0.5) {
+          tmpV.set(u.home.x * 0.2, 0, 24);
         } else {
-          tmpV.copy(u.home).add(new THREE.Vector3(Math.sin(t * 0.35 + u.phase) * 0.7, 0, Math.cos(t * 0.28 + u.phase) * 0.9));
-          p.position.lerp(tmpV, dt * 0.9);
-          p.children[0].material.emissive.setRGB(0.5, 0.95, 0.88);
-          p.children[1].material.emissive.setRGB(0.5, 0.95, 0.88);
+          tmpV.set(u.home.x + Math.sin(t * 0.35 + u.phase) * 0.7, 0,
+            u.home.z + Math.cos(t * 0.28 + u.phase) * 0.9);
         }
-        p.rotation.y = Math.sin(t * 0.5 + u.phase) * 0.6;
+        const dx = tmpV.x - p.position.x, dz = tmpV.z - p.position.z;
+        const remaining = Math.hypot(dx, dz);
+        const speed = remaining * 0.55;
+        const distance = Math.min(remaining, dt * (evacOn > 0.5 ? 1.9 : 0.7));
+        if (remaining > 0.01) p.position.lerp(tmpV, distance / remaining);
+        if (speed > 0.07 && !u.trapped) p.rotation.y = Math.atan2(dx, dz);
+        const stride = Math.sin(t * (evacOn > 0.5 ? 10 : 4) + u.phase)
+          * (u.trapped ? 0 : Math.min(speed, evacOn > 0.5 ? 0.40 : 0.14));
+        for (let i = 0; i < 2; i++) {
+          u.legs[i].rotation.x = stride * (i === 0 ? 1 : -1);
+          u.arms[i].rotation.x = -u.legs[i].rotation.x * 0.72;
+        }
+        u.vest.emissive.setHex(u.trapped ? 0xff5930 : 0x000000);
       }
     }
 
@@ -1457,12 +1551,7 @@
     camera.updateProjectionMatrix();
     applyPixelRatio();
     renderer.setSize(innerWidth, innerHeight);
-    if (composer) {
-      composer.setSize(innerWidth, innerHeight);
-      if (bloomPass) bloomPass.setSize(innerWidth, innerHeight);
-      if (fxaaPass) fxaaPass.material.uniforms['resolution'].value.set(1 / (innerWidth * 1.5), 1 / (innerHeight * 1.5));
-      if (edgePass) edgePass.material.uniforms['uAspect'].value = innerWidth / innerHeight;
-    }
+    if (composer) composer.setSize(innerWidth, innerHeight);
   }
 
   /* ── öffentliche API ──────────────────────────────────────── */
