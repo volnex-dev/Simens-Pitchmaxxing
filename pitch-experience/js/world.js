@@ -266,7 +266,8 @@
       G.doors.add(d);
       if (sx < 0) doorL = d; else doorR = d;
     }
-    G.doors.position.z = 26;
+    // Run the leaves behind the facade and jambs, with room for the frame thickness.
+    G.doors.position.z = 25.55;
     scene.add(G.doors);
   }
 
