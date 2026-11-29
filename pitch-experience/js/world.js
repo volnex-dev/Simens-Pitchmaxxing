@@ -768,7 +768,7 @@
   }
 
   /* ── Konduit: Agent → Proxy-Hülle → Controller ────────────── */
-  let conduitCurve, conduitMesh, conduitUni, packets, packetData, shell, shellUni,
+  let conduitCurve, conduitMesh, conduitUni, packets, packetData,
       agentNode, agentCore, controllerNode, monitorNode, blockSparks, sparkData;
   const anchors = {
     agent: new THREE.Vector3(), shell: new THREE.Vector3(),
@@ -835,45 +835,6 @@
           }`
       }));
     G.conduit.add(conduitMesh);
-
-    // Proxy-Hülle (Fresnel + Scan)
-    shellUni = {
-      uTime: { value: 0 }, uOpacity: { value: 0 },
-      uEdge: { value: new THREE.Color(0x8ff3e4) }, uCore: { value: new THREE.Color(0x00322c) },
-      uHit: { value: 0 }
-    };
-    shell = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1, 3), new THREE.ShaderMaterial({
-      uniforms: shellUni, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      vertexShader: `
-        varying vec3 vN; varying vec3 vP;
-        void main(){
-          vec4 mv = modelViewMatrix*vec4(position,1.0);
-          vN = normalize(normalMatrix*normal); vP = position;
-          gl_Position = projectionMatrix*mv;
-        }`,
-      fragmentShader: `
-        uniform float uTime,uOpacity,uHit; uniform vec3 uEdge,uCore;
-        varying vec3 vN; varying vec3 vP;
-        void main(){
-          float f = pow(1.0-abs(dot(normalize(vN), normalize(-vP*0.0+vec3(0.0,0.0,1.0)))), 2.0);
-          float fres = pow(1.0-clamp(abs(dot(normalize(vN),vec3(0.0,0.0,1.0))),0.0,1.0),2.2);
-          float lat = 0.12*step(0.93, fract(vP.y*3.0+uTime*0.5));
-          float scan = 0.10*smoothstep(0.9,1.0,fract(vP.y*1.2-uTime*0.35));
-          float a = min(0.34, fres*0.30 + lat + scan + uHit*0.24)*uOpacity;
-          vec3 c = mix(uCore, uEdge, fres+uHit);
-          gl_FragColor = vec4(c*(0.22+fres*0.55+uHit*0.5), a);
-        }`
-    }));
-    shell.position.copy(shellPos);
-    G.conduit.add(shell);
-    const shellWire = new THREE.Mesh(new THREE.IcosahedronGeometry(2.18, 1),
-      new THREE.MeshBasicMaterial({ color: 0x00d2b0, wireframe: true, transparent: true, opacity: 0 }));
-    shellWire.position.copy(shellPos);
-    shellWire.userData.wire = true;
-    G.conduit.add(shellWire);
-    G.conduit.userData.shellWire = shellWire;
-    G.conduit.userData.shellPos = shellPos;
 
     // Monitor-Knoten (lauscht nur)
     monitorNode = new THREE.Group();
@@ -1038,7 +999,6 @@
     groupT: { conduit: 0, chain: 0, lattice: 0 },
     groupA: { conduit: 0, chain: 0, lattice: 0 },
     alarm: 0,
-    blockPulse: 0,
     // Guard-Features
     noise: 0, filter: 0, dead: 0, derive: 0, blockAll: 0, blockCd: 0,
     // Regie: ein Abschnitt im Fokus, der Rest wird unwichtig
@@ -1065,7 +1025,6 @@
   function setGroup(name, on) { if (name in state.groupA) state.groupA[name] = on ? 1 : 0; }
   function setDoors(v) { state.doors = Math.max(0, Math.min(1, v)); }
   function shake(a) { state.shakeAmt = Math.min(1.6, state.shakeAmt + a); }
-  function pulseBlock() { shellUni.uHit.value = Math.max(shellUni.uHit.value, 0.7); state.blockPulse = 1; }
 
   function project(v) {
     const p = v.clone().project(camera);
@@ -1294,11 +1253,6 @@
     if (cg > 0.02) {
       conduitUni.uTime.value = t;
       conduitUni.uOpacity.value = cg;
-      shellUni.uTime.value = t;
-      shellUni.uOpacity.value = cg;
-      shellUni.uHit.value = Math.max(0, shellUni.uHit.value - dt * 2.2);
-      shell.rotation.y += dt * 0.18;
-      shellWireRotate(dt);
       agentCore.rotation.y += dt * 0.5;
       agentCore.rotation.x += dt * 0.22;
       agentNode.userData.cage.rotation.y -= dt * 0.3;
@@ -1307,8 +1261,6 @@
       monitorNode.userData.eye.rotation.y += dt * 0.9;
       monitorNode.userData.eye.material.emissiveIntensity = 0.6 + Math.sin(t * 2.4) * 0.4;
       controllerNode.children[1].rotation.y += dt * 0.05;
-      G.conduit.userData.shellWire.material.opacity = 0.16 * cg * (0.6 + 0.4 * Math.sin(t * 1.6));
-      G.conduit.userData.shellWire.rotation.y -= dt * 0.12;
       updatePackets(dt, cg);
       updateSparks(dt);
     }
@@ -1349,11 +1301,6 @@
     state.blockCd = Math.max(0, state.blockCd - dt);
   }
 
-  function shellWireRotate(dt) {
-    const w = G.conduit.userData.shellWire;
-    if (w) w.rotation.x += dt * 0.08;
-  }
-
   function updatePackets(dt, opacity) {
     const NP = packetData.length;
     for (let i = 0; i < NP; i++) {
@@ -1373,7 +1320,6 @@
         if (state.blockCd <= 0) {
           state.blockCd = 1.1;
           spawnSpark(conduitCurve.getPointAt(shellU));
-          pulseBlock();
           state.shakeAmt = Math.min(0.5, state.shakeAmt + 0.12);
         }
       }
@@ -1442,7 +1388,7 @@
   /* ── öffentliche API ──────────────────────────────────────── */
   const api = {
     init, tick, render, resize, project, setQuality,
-    setFire, flashover, setGroup, setDoors, shake, pulseBlock, actuatorPulse,
+    setFire, flashover, setGroup, setDoors, shake, actuatorPulse,
     setNoise(v) { state.noise = Math.max(0, Math.min(1, v)); },
     setFilter(v) { state.filter = Math.max(0, Math.min(1, v)); },
     setDropout(v) { state.dead = Math.max(0, Math.min(1, v)); },

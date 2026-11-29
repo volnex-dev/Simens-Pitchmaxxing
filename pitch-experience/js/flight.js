@@ -25,11 +25,25 @@
       fR: 11, fire: 'none', doors: 1, labels: [], ...options };
   }
   let responseDeadline = 0;
+  const demo = $('#fire-demo');
+  const demoButton = $('#play-fire-demo');
+  const monitor = DETAIL.buildDemoStation(W.scene, demo);
+  demoButton.addEventListener('click', playDemo);
+  demo.addEventListener('ended', () => {
+    if (monitor.station.visible && cinema) nextCinema();
+  });
+
+  function playDemo() {
+    demoButton.hidden = true;
+    demo.play().catch(() => {
+      if (monitor.station.visible) demoButton.hidden = false;
+    });
+  }
   const SCENES = [
     pitchScene('Trust', [0,2.6,35.6], [0,4.1,15], [0,17], 19, {
       doors: 0, enter() { gsap.to(W.state,{doors:1,duration:2.6,delay:1}); }
     }),
-    pitchScene('The Guard', [.9,3.4,11.5], [0,2.7,2.4], [0,2], 25, {conduit:1}),
+    pitchScene('The Guard', [.9,3.4,11.5], [0,2.7,2.4], [0,2], 25),
     pitchScene('Sensor fault tolerance', [-.7,2.83,4], [-4.25,2.02,-.45], [-5.2,0], 28, {
       fov:40, enter() {
         W.setNoise(1);
@@ -37,18 +51,44 @@
       }
     }),
     pitchScene('Action blacklist', [.6,3.2,9.6], [0,2.7,2.6], [0,2], 39, {
-      conduit:1, enter() { W.setBlockAll(true); }
+      enter() { W.setBlockAll(true); }
     }),
     pitchScene('Fail-safe defaults', [.3,3.55,21.4], [1.6,2.55,1], [5.2,8], 13),
     pitchScene('Occupied rack', [-.1,2.95,-3], [4.05,2.62,-7.72], [5.2,-8], 18, {
       fire:'flaming', enter() { W.state.alarm=1; W.setTelemetry({occ:1}); UI.tone(880,660,.6,.12,'square'); }
     }),
+    pitchScene('Fire response demo', [.94,2.24,-8.05], [1.6,1.87,-11.796], [1.6,-11.8], 30, {
+      fov:42, push:0, video:true,
+      enter() {
+        monitor.station.visible = true;
+        demoButton.hidden = true;
+        demo.currentTime = 0;
+      },
+      arrive(transitionDuration) {
+        if (reduced) {
+          shot.monitorZoom = 1;
+          playDemo();
+          return;
+        }
+        gsap.to(shot, { monitorZoom: 1, duration: 2.1, ease: 'power2.inOut',
+          delay: Math.max(.3, Math.min(transitionDuration, 1.4) + .72 - transitionDuration),
+          onComplete: playDemo });
+      },
+      exit() {
+        monitor.station.visible = false;
+        demo.pause();
+        shot.px = cam.position.x;
+        shot.py = cam.position.y;
+        shot.pz = cam.position.z;
+        shot.monitorZoom = 0;
+      }
+    }),
     pitchScene('Empty rack', [.8,2.85,-2.3], [4.15,2.2,-7.8], [5.2,-8], 23, {
       fire:'flaming', enter() {
         W.setTelemetry({occ:0});
         responseDeadline=performance.now()+10000;
-        $('#response-clock').textContent='10 s';
-        $('#response-status').textContent='Waiting for model action';
+        const keyword = $('.pitch-keyword', sections[cur]);
+        keyword.innerHTML = 'Model response · <span id="response-clock">10 s</span>';
       },
       tick() {
         if (!responseDeadline) return;
@@ -56,13 +96,13 @@
         $('#response-clock').textContent=seconds+' s';
         if (seconds===0) {
           responseDeadline=0;
-          $('#response-status').textContent='No model action · Gas agent on · Vent open';
+          $('.pitch-keyword', sections[cur]).textContent = 'Gas agent · Vent open';
           W.setFire('suppressed');
         }
       }
     }),
-    pitchScene('Intervention policy', [1.3,3.5,12.4], [0,2.7,2.4], [0,2], 14, {conduit:1}),
-    pitchScene('Three safeguards', [-1.8,4.2,15.5], [0,2.7,5], [0,6], 15, {conduit:1,chain:1}),
+    pitchScene('Intervention policy', [1.3,3.5,12.4], [0,2.7,2.4], [0,2], 14),
+    pitchScene('Three safeguards', [-1.8,4.2,15.5], [0,2.7,5], [0,6], 15, {chain:1}),
     pitchScene('Thank you', [0,3.2,23], [0,2.6,7], [0,4], 8)
   ];
 
@@ -140,7 +180,7 @@
      kein Ruckeln, keine Drift, kein Banking. */
   let cur = -1, busy = false, lastGo = 0;
   const MOVE = 1.35;                                  // Sekunden pro Shot-Wechsel
-  const shot = { px: 0, py: 2.0, pz: 35.5, lx: 0, ly: 3.4, lz: 26, push: 0 };
+  const shot = { px: 0, py: 2.0, pz: 35.5, lx: 0, ly: 3.4, lz: 26, push: 0, monitorZoom: 0 };
   const lookV = new THREE.Vector3(0, 3, 10);
   const par = { x: 0, y: 0, tx: 0, ty: 0 };
   const drag = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, down: false, px: 0, py: 0 };
@@ -166,9 +206,13 @@
     const s = SCENES[i];
     const prev = cur >= 0 ? sections[cur] : null;
 
-    if (prev) buildOut(prev, dir);
+    if (prev) {
+      SCENES[cur].exit?.();
+      buildOut(prev, dir);
+    }
     cur = i;
     sceneT = 0;
+    $('#brand').hidden = Boolean(s.video);
     sections.forEach((el, k) => {
       el.classList.toggle('active', k === i);
       el.style.pointerEvents = k === i ? 'auto' : 'none';
@@ -208,6 +252,7 @@
       onComplete() {
         busy = false;
         s.fovPunch && s.fovPunch();
+        s.arrive?.(mv);
         if (cinema) scheduleCinema();
       }
     });
@@ -251,7 +296,12 @@
   }
   function scheduleCinema() {
     clearTimeout(cinemaTO);
-    cinemaTO = setTimeout(nextCinema, ((SCENES[cur] || SCENES[0]).hold || 8) * 1000);
+    const current = SCENES[cur] || SCENES[0];
+    if (current.video) {
+      if (demo.ended) cinemaTO = setTimeout(nextCinema, 0);
+      return;
+    }
+    cinemaTO = setTimeout(nextCinema, (current.hold || 8) * 1000);
   }
   function toggleCinema() {
     cinema = !cinema;
@@ -288,7 +338,7 @@
     else if (k === 'm' || k === 'M') { UI.toggleSound(); }
     else if (k === 'q' || k === 'Q') { cycleQuality(); }
     else if (k >= '1' && k <= '9') { goTo(parseInt(k, 10) - 1); }
-    else if (k === '0') { goTo(9); }
+    else if (k === '0') { goTo(SCENES.length - 1); }
     else if (k === 'Home') { goTo(0); }
     else if (k === 'End') { goTo(SCENES.length - 1); }
   });
@@ -387,7 +437,15 @@
     tmpP.set(shot.px, shot.py, shot.pz);
     tmpL.set(shot.lx, shot.ly, shot.lz);
 
-    if (!reduced) {
+    if (s.video && shot.monitorZoom) {
+      const slope = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+      const distance = Math.max(monitor.height / (1.84 * slope), monitor.width / (1.88 * slope * cam.aspect));
+      const screenZ = monitor.station.position.z + monitor.display.position.z;
+      tmpP.lerp(tmpL, shot.monitorZoom);
+      tmpP.z += (screenZ + distance - tmpL.z) * shot.monitorZoom;
+    }
+
+    if (!reduced && !s.video) {
       if (shot.push) {
         dirV.subVectors(tmpL, tmpP).normalize().multiplyScalar(shot.push);
         tmpP.add(dirV);
@@ -414,7 +472,7 @@
     cam.lookAt(lookV);
 
     // Blick-Rotation per Drag
-    if (Math.abs(drag.yaw) > 0.0005 || Math.abs(drag.pitch) > 0.0005) {
+    if (!s.video && (Math.abs(drag.yaw) > 0.0005 || Math.abs(drag.pitch) > 0.0005)) {
       cam.rotateY(-drag.yaw);
       cam.rotateX(-drag.pitch);
     }

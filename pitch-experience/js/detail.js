@@ -530,5 +530,66 @@
     return true;
   }
 
-  global.DETAIL = { build: build };
+  function buildDemoStation(scene, video) {
+    const station = new THREE.Group();
+    const steel = new THREE.MeshStandardMaterial({ color: 0x394751, metalness: .65, roughness: .47 });
+    const bezel = new THREE.MeshStandardMaterial({ color: 0x12191e, metalness: .28, roughness: .65 });
+    const status = new THREE.MeshBasicMaterial({ color: 0x53debc });
+    function box(width, height, depth, x, y, z, material, edge = 0) {
+      const geometry = edge ? HALL_SURFACES.beveledBox(width, height, depth, edge)
+        : new THREE.BoxGeometry(width, height, depth);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.receiveShadow = true;
+      station.add(mesh);
+      return mesh;
+    }
+
+    const width = 2.32;
+    const height = width * 976 / 1876;
+    const screenY = 1.87;
+    const frame = new THREE.MeshStandardMaterial({ color: 0x060a0e, metalness: .35, roughness: .63 });
+    const deck = new THREE.MeshStandardMaterial({ color: 0x20292e, roughness: .82 });
+    const hardware = new THREE.MeshStandardMaterial({ color: 0x38434a, metalness: .65, roughness: .39 });
+    box(2.84, .082, 1.18, 0, .922, .24, deck, .022);
+    for (const x of [-1.28, 1.28]) {
+      for (const z of [-.23, .69]) {
+        box(.067, .86, .067, x, .45, z, steel, .009);
+        box(.100, .038, .100, x, .022, z, bezel, .009);
+      }
+      box(.054, .049, .97, x, .25, .23, steel);
+    }
+    box(.57, .044, .44, 0, .987, -.08, bezel, .016);
+    box(.126, .67, .15, 0, 1.329, -.23, hardware, .025);
+    box(.30, .26, .12, 0, 1.63, -.173, bezel, .021);
+    box(width + .096, height + .105, .13, 0, screenY - .021, -.086, bezel, .022);
+    box(width + .036, height + .061, .027, 0, screenY - .016, -.015, frame, .009);
+    box(.017, .007, .004, width / 2 - .038, screenY - height / 2 - .027, 0, status, .001);
+
+    box(.71, .032, .251, -.19, .983, .53, bezel, .013);
+    const keys = inst(new THREE.BoxGeometry(.036, .014, .031), hardware, 60, station);
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 15; col++) {
+        put(keys, { x: -.501 + col * .044, y: 1.005, z: .451 + row * .051 });
+      }
+    }
+    seal(keys);
+    const mouse = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), bezel);
+    mouse.position.set(.43, .972, .55);
+    mouse.scale.set(.073, .052, .115);
+    station.add(mouse);
+
+    const texture = new THREE.VideoTexture(video);
+    texture.encoding = THREE.sRGBEncoding;
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(width, height),
+      new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, fog: false }));
+    display.position.set(0, screenY, .004);
+    station.add(display);
+    station.position.set(1.6, 0, -11.8);
+    station.visible = false;
+    scene.add(station);
+    return { station, display, width, height };
+  }
+
+  global.DETAIL = { build, buildDemoStation };
 })(window);
