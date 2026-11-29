@@ -203,6 +203,34 @@
     return { roughnessMap: bumpMap, bumpMap };
   }
 
+  function cabinetDoor() {
+    const paint = canvas(256, 512);
+    const relief = canvas(256, 512);
+    const finish = paint.createLinearGradient(0, 0, 70, 512);
+    finish.addColorStop(0, '#bac0c3');
+    finish.addColorStop(.38, '#a6adb0');
+    finish.addColorStop(1, '#858b8e');
+    paint.fillStyle = finish;
+    paint.fillRect(0, 0, 256, 512);
+    relief.fillStyle = '#808080';
+    relief.fillRect(0, 0, 256, 512);
+    for (const x of [32, 208]) {
+      for (const ctx of [paint, relief]) {
+        const inset = ctx.createLinearGradient(x, 0, x + 14, 0);
+        inset.addColorStop(0, '#888e91');
+        inset.addColorStop(.22, '#646a6c');
+        inset.addColorStop(.72, '#92999b');
+        inset.addColorStop(1, '#adb3b4');
+        ctx.fillStyle = inset;
+        ctx.beginPath();
+        ctx.roundRect(x, 29, 14, 262, 7);
+        ctx.fill();
+      }
+    }
+    for (const x of [12, 244]) for (const y of [13, 499]) screw(paint, x, y, 2.5);
+    return { map: texture(paint), bumpMap: texture(relief, false) };
+  }
+
   function wallPanels() {
     const c = canvas(512, 512);
     const relief = canvas(512, 512);
@@ -244,21 +272,49 @@
   }
 
   function ceiling() {
-    const ctx = canvas(128, 128);
-    const panel = ctx.createLinearGradient(0, 0, 128, 128);
-    panel.addColorStop(0, '#b3bac0');
-    panel.addColorStop(.35, '#acb3b9');
-    panel.addColorStop(1, '#959da4');
-    ctx.fillStyle = '#424951';
-    ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = panel;
-    ctx.fillRect(2, 2, 124, 124);
-    ctx.fillStyle = '#686f78';
-    ctx.fillRect(2, 2, 124, 2);
-    const map = texture(ctx);
-    map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(18, 38);
-    return { map };
+    // One eight-metre service bay. The recess, gasket and diffuser share
+    // the same surface and filter together down to a single distant pixel.
+    const face = canvas(2048, 512);
+    const emission = canvas(2048, 512);
+    emission.fillStyle = '#000';
+    emission.fillRect(0, 0, 2048, 512);
+    face.fillStyle = '#666d70';
+    face.fillRect(0, 0, 2048, 512);
+    for (let x = 0; x < 2048; x += 128) {
+      for (let y = 0; y < 512; y += 128) {
+        const paint = face.createLinearGradient(x, y, x + 32, y + 128);
+        paint.addColorStop(0, '#9fa5a5');
+        paint.addColorStop(.08, '#aaaead');
+        paint.addColorStop(1, '#959b9c');
+        face.fillStyle = paint;
+        face.fillRect(x + 1, y + 1, 126, 126);
+      }
+    }
+    for (const x of [448, 864, 1184, 1600]) {
+      const y = 256;
+      const spill = face.createRadialGradient(x, y, 15, x, y, 180);
+      spill.addColorStop(0, 'rgba(255,246,225,.42)');
+      spill.addColorStop(1, 'rgba(255,246,225,0)');
+      face.fillStyle = spill;
+      face.fillRect(x-180, y-180, 360, 360);
+      face.fillStyle = '#465058';
+      face.fillRect(x-22, y-114, 44, 228);
+      face.fillStyle = '#c2c6c4';
+      face.fillRect(x-19, y-111, 38, 222);
+      const lens = emission.createLinearGradient(x-16, 0, x+16, 0);
+      lens.addColorStop(0, '#a2afb3');
+      lens.addColorStop(.22, '#f1eee5');
+      lens.addColorStop(.78, '#f1eee5');
+      lens.addColorStop(1, '#a2afb3');
+      emission.fillStyle = lens;
+      emission.fillRect(x-16, y-108, 32, 216);
+    }
+    const maps = { map: texture(face), emissiveMap: texture(emission) };
+    for (const map of Object.values(maps)) {
+      map.wrapT = THREE.RepeatWrapping;
+      map.repeat.y = 7.75;
+    }
+    return maps;
   }
 
   function beveledBox(width, height, depth, bevel) {
@@ -276,6 +332,6 @@
     return box;
   }
 
-  global.HALL_SURFACES = { floor, grille, serverFace, contactShadow, coatedMetal, wallPanels, ceiling, beveledBox };
+  global.HALL_SURFACES = { floor, grille, serverFace, contactShadow, coatedMetal, cabinetDoor, wallPanels, ceiling, beveledBox };
 })(window);
 

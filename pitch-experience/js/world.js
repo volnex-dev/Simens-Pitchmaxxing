@@ -69,7 +69,7 @@
 
     scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x101820, 0.012);
-    camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 400);
+    camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.30, 100);
     camera.position.set(0, 1.7, 40);
 
     buildLights();
@@ -86,6 +86,15 @@
     buildLattice();
     reflection = HALL_RENDERING.createFloorReflection(floorMesh);
     setupPost();
+    const textureAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+    scene.traverse(({ material }) => {
+      for (const map of [material?.map, material?.emissiveMap, material?.roughnessMap, material?.bumpMap]) {
+        if (map && !map.isVideoTexture && map.generateMipmaps && map.anisotropy < textureAnisotropy) {
+          map.anisotropy = textureAnisotropy;
+          map.needsUpdate = true;
+        }
+      }
+    });
     return true;
   }
 
@@ -162,7 +171,7 @@
   }
 
   /* ── Hülle: Boden, Wände, Decke, Glastrennwand + Türen ────── */
-  let doorL, doorR, evacStrips = [], ceilBars = [];
+  let doorL, doorR, evacStrips = [];
   let floorMesh, reflection, occlusionPass;
   function buildShell() {
     const floorMat = new THREE.MeshStandardMaterial({
@@ -214,23 +223,10 @@
 
     // Decke + Lichtleisten
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(30, 62),
-      new THREE.MeshStandardMaterial({ ...HALL_SURFACES.ceiling(), color: 0x303842, roughness: 0.92 }));
+      new THREE.MeshStandardMaterial({ ...HALL_SURFACES.ceiling(), color: 0x8d9396, emissive: 0xfffaf2, emissiveIntensity: 1.35, roughness: 0.88 }));
     ceil.rotation.x = Math.PI / 2;
     ceil.position.set(0, 8, -2);
     scene.add(ceil);
-    const barMat = new THREE.MeshBasicMaterial({ color: 0xe1eafa, fog: true });
-    const barHousingMat = new THREE.MeshStandardMaterial({ color: 0x1a252b, roughness: 0.5, metalness: 0.7 });
-    for (let z = -28; z <= 24; z += 4) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.035, 0.22), barMat.clone());
-      bar.position.set(0, 7.85, z);
-      scene.add(bar);
-      ceilBars.push(bar);
-      // Gehäuse der Leuchte — gibt der Decke Struktur statt flacher Streifen
-      const hous = new THREE.Mesh(new THREE.BoxGeometry(9.3, 0.16, 0.42), barHousingMat);
-      hous.position.set(0, 7.93, z);
-      scene.add(hous);
-    }
-
     // Evakuierungsstreifen im Gang
     const stripMat = new THREE.MeshBasicMaterial({ color: 0x0a3330, transparent: true, opacity: 0.85 });
     for (const sx of [-1, 1]) {
@@ -288,6 +284,9 @@
     const sideGeo = new THREE.BoxGeometry(1.88, 3.7, 0.072);
     const capGeo = HALL_SURFACES.beveledBox(2.1, 0.14, 1.6, 0.024);
     const panels = HALL_SURFACES.coatedMetal();
+    const doorFinish = new THREE.MeshStandardMaterial({
+      ...HALL_SURFACES.cabinetDoor(), color: 0x3b4348, metalness: .28, roughness: .62, bumpScale: .008
+    });
     const podGeo = new THREE.BoxGeometry(0.24, 0.11, 0.24);
     const podMat = new THREE.MeshBasicMaterial({ color: 0x0f8f7c });
     const ledMat = new THREE.MeshBasicMaterial({ color: 0x17a68d });
@@ -328,7 +327,7 @@
       }
       // Folded side panels leave the front mounting rails and service bays exposed.
       for (const z of [-0.78, 0.78]) {
-        const skin = new THREE.Mesh(sideGeo, shellMat);
+        const skin = new THREE.Mesh(sideGeo, doorFinish);
         skin.position.set(0, 2.02, z);
         g.add(skin);
         const seam = new THREE.Mesh(new THREE.BoxGeometry(0.012, 3.56, 0.018), frameMat);
@@ -409,7 +408,7 @@
       trimMount.updateMatrix();
       mesh.setMatrixAt(mesh.count++, trimMount.matrix);
     }
-    const cases = new THREE.InstancedMesh(new THREE.BoxGeometry(0.92, 1, 1.24),
+    const cases = new THREE.InstancedMesh(new THREE.BoxGeometry(0.90, 1, 1.24),
       new THREE.MeshStandardMaterial({ color: 0x1c2329, roughness: 0.62, metalness: 0.32 }), 200);
     blades = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.024, 0.024),
       new THREE.MeshBasicMaterial({ color: 0xffffff }), 200);
@@ -963,7 +962,15 @@
   function setupPost() {
     try {
       if (!THREE.EffectComposer || !THREE.UnrealBloomPass) { usePost = false; return; }
-      composer = new THREE.EffectComposer(renderer);
+      if (renderer.capabilities.isWebGL2 && renderer.capabilities.maxSamples >= 2) {
+        const target = new THREE.WebGLMultisampleRenderTarget(innerWidth, innerHeight, {
+          minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat
+        });
+        target.samples = Math.min(4, renderer.capabilities.maxSamples);
+        composer = new THREE.EffectComposer(renderer, target);
+      } else {
+        composer = new THREE.EffectComposer(renderer);
+      }
       composer.addPass(new THREE.RenderPass(scene, camera));
       if (renderer.capabilities.isWebGL2 || renderer.extensions.has('WEBGL_depth_texture')) {
         for (const target of [composer.renderTarget1, composer.renderTarget2]) {
@@ -1041,7 +1048,7 @@
     const maxPx = quality === 0 ? 1.2e6 : quality === 1 ? 2.2e6 : 3.6e6;
     const css = Math.max(1, innerWidth * innerHeight);
     const r = Math.min(devicePixelRatio || 1, Math.sqrt(maxPx / css));
-    const scale = Math.max(0.65, r) * (quality === 0 ? 0.78 : quality === 1 ? 0.92 : 1);
+    const scale = Math.max(0.65, r);
     renderer.setPixelRatio(scale);
     if (composer) composer.setPixelRatio(scale);
     reflection.resize(innerWidth, innerHeight, quality);
@@ -1057,7 +1064,6 @@
     applyPixelRatio();
     if (occlusionPass) occlusionPass.enabled = q === 2;
     if (bloomPass) bloomPass.enabled = q >= 1;
-    if (fxaaPass) fxaaPass.enabled = q >= 1;
     if (dust) dust.visible = q >= 1;
     renderer.shadowMap.enabled = q >= 1;
     if (q >= 1) renderer.shadowMap.needsUpdate = true;
@@ -1131,7 +1137,7 @@
       focusSpot.position.set(state.focusX * 0.55, 7.2, state.focusZ + 1.4);
       focusTarget.position.set(state.focusX, 1.9, state.focusZ);
     }
-    scene.fog.density = 0.012 + fa * 0.004 + state.smokeFill * 0.009;
+    scene.fog.density = 0.006 + fa * 0.002 + state.smokeFill * 0.014;
 
     for (let i = 0; i < 10; i++) {
       const d = Math.abs(i - FIRE_RACK);
@@ -1206,15 +1212,10 @@
       s.material.color.setRGB(base[0] * pulse, base[1] * pulse, base[2] * pulse);
     }
     alarmLight.intensity = state.alarm * (7 + Math.sin(t * 5.5) * 4);
-    for (let i = 0; i < ceilBars.length; i++) {
-      const b = ceilBars[i];
-      const dim = (1 - state.fireLevel * 0.55) * (0.18 + 0.82 * wOf(0, b.position.z));
-      const warm = i % 3 === 0;
-      b.material.color.setRGB((warm ? 1.0 : .83) * dim, .93 * dim, (warm ? .80 : 1.0) * dim);
-    }
     for (const p of stripLights) p.intensity = 1.55 * (1 - state.fireLevel * 0.45) * (0.52 + 0.48 * wOf(0, p.position.z));
 
     // ── Sensorpunkte / Lattice
+    sensorPts.visible = state.noise > .01 || state.groupT.lattice > .01 || state.derive > .01;
     sensorUni.uTime.value = t;
     sensorUni.uBoost.value = (0.35 + state.groupT.lattice * 0.75 + state.fireLevel * 0.35) * (1 - fa * 0.45);
     sensorUni.uFault.value = state.groupT.lattice;

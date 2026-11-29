@@ -285,7 +285,10 @@
       `
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.39), material);
-    mesh.position.set(center.x - .937, 1.515, center.z);
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = -1;
+    material.polygonOffsetUnits = -2;
+    mesh.position.set(center.x - .940, 1.515, center.z);
     mesh.rotation.y = -Math.PI / 2;
     mesh.renderOrder = 1;
     return mesh;
@@ -299,13 +302,14 @@
         tDiffuse: { value: null }, tDepth: { value: null },
         pixel: { value: new THREE.Vector2() },
         projection: { value: camera.projectionMatrix },
-        inverseProjection: { value: camera.projectionMatrixInverse }
+        inverseProjection: { value: camera.projectionMatrixInverse },
+        cameraToWorld: { value: camera.matrixWorld }
       },
       vertexShader: THREE.GammaCorrectionShader.vertexShader,
       fragmentShader: `
         uniform sampler2D tDiffuse, tDepth;
         uniform vec2 pixel;
-        uniform mat4 projection, inverseProjection;
+        uniform mat4 projection, inverseProjection, cameraToWorld;
         varying vec2 vUv;
         vec3 viewPoint(vec2 uv) {
           vec4 pos = inverseProjection * vec4(uv * 2.0 - 1.0, texture2D(tDepth,uv).r * 2.0 - 1.0, 1.0);
@@ -314,6 +318,11 @@
         void main() {
           vec4 color = texture2D(tDiffuse,vUv);
           vec3 p = viewPoint(vUv);
+          float heightFade = 1.0 - smoothstep(5.4, 6.0, (cameraToWorld * vec4(p, 1.0)).y);
+          if (heightFade <= .001) {
+            gl_FragColor = color;
+            return;
+          }
           vec3 dx = viewPoint(vUv + vec2(pixel.x,0)) - p;
           vec3 dx2 = p - viewPoint(vUv - vec2(pixel.x,0));
           vec3 dy = viewPoint(vUv + vec2(0,pixel.y)) - p;
@@ -330,7 +339,7 @@
             float dist = length(d);
             shade += max(dot(n,d)/max(dist,.0001)-.075,0.0) * (1.0-smoothstep(.10,.62,dist));
           }
-          gl_FragColor = vec4(color.rgb * (1.0 - min(.36,shade*.091)),color.a);
+          gl_FragColor = vec4(color.rgb * (1.0 - heightFade * min(.36,shade*.091)),color.a);
         }
       `
     });

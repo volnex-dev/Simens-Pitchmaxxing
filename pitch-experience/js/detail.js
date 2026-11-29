@@ -117,35 +117,26 @@
 
   /* ── 1. Kabeltrassen über den Reihen + Abgriffe nach unten ── */
   function cableTrays(scene) {
-    var trayGeoSide = new THREE.BoxGeometry(0.05, 0.22, 54);
-    var trayGeoBot = new THREE.BoxGeometry(0.34, 0.04, 54);
-    for (var k = 0; k < 2; k++) {
-      var x = k === 0 ? -5.2 : 5.2;
-      for (var s = -1; s <= 1; s += 2) {
-        var side = new THREE.Mesh(trayGeoSide, M.galv);
-        side.position.set(x + s * 0.36, 6.2, -3);
-        scene.add(side);
-      }
-      var bot = new THREE.Mesh(trayGeoBot, M.galv);
-      bot.position.set(x, 6.1, -3);
-      bot.castShadow = true;
-      scene.add(bot);
-      // Querstege der Leitertrasse
-      var rung = inst(new THREE.BoxGeometry(0.7, 0.03, 0.05), M.galv, 54, scene);
-      for (var z = -29; z <= 24; z += 1) put(rung, { x: x, y: 6.13, z: z });
-      seal(rung);
-      // drei Kabelbündel in der Trasse
-      for (var b = 0; b < 3; b++) {
-        var pts = [];
-        for (var i = 0; i <= 9; i++) {
-          var zz = -30 + i * 6;
-          pts.push([x - 0.22 + b * 0.22, 6.2 + 0.05 * Math.sin(i * 1.7 + b) + 0.02 * b, zz]);
-        }
-        var t = tube(pts, 0.055 - b * 0.006, 44);
-        t.material = b === 2 ? M.rubber : M.black;
-        scene.add(t);
+    // Enclosed trunking has a continuous folded face. Each sleeve sits
+    // proud of it on all four sides, including on the underside.
+    const trunk = HALL_SURFACES.beveledBox(.76, .26, 54, .035);
+    const sleeve = inst(new THREE.BoxGeometry(.80, .30, .15), M.steel, 18, scene);
+    const enamel = new THREE.MeshStandardMaterial({
+      color: 0x596268, metalness: .32, roughness: .68
+    });
+    const straps = inst(new THREE.BoxGeometry(.075, 1.75, .12), M.steel, 36, scene);
+    for (const x of [-5.2, 5.2]) {
+      const tray = new THREE.Mesh(trunk, enamel);
+      tray.position.set(x, 6.2, -3);
+      tray.castShadow = true;
+      scene.add(tray);
+      for (let z = -27; z <= 21; z += 6) {
+        put(sleeve, { x, y: 6.2, z });
+        for (const side of [-1, 1]) put(straps, { x: x + side * .355, y: 7.17, z });
       }
     }
+    seal(sleeve);
+    seal(straps);
     // Abgriffe: von der Trasse rückseitig in die Rack-Oberkante
     var drops = [];
     for (var r = 0; r < 10; r++) {
@@ -194,29 +185,25 @@
       }
     }
     [duct, joints, pipe, brackets].forEach(seal);
-    var beamX = new THREE.BoxGeometry(28, 0.3, 0.16);
+    var beamX = new THREE.BoxGeometry(28, 0.32, 0.27);
     var beamZ = new THREE.BoxGeometry(0.16, 0.3, 62);
     for (var i = 0; i < 3; i++) {
       var z = -24 + i * 12;
-      var bx = new THREE.Mesh(beamX, M.galv);
+      var bx = new THREE.Mesh(beamX, M.steel);
       bx.position.set(0, 7.35, z);
       scene.add(bx);
     }
     for (var s = -1; s <= 1; s += 2) {
-      var bz = new THREE.Mesh(beamZ, M.galv);
-      bz.position.set(s * 9.4, 7.35, -2);
+      var bz = new THREE.Mesh(beamZ, M.steel);
+      // Offset crossing beam faces so they do not compete in the depth buffer.
+      bz.position.set(s * 9.4, 7.324, -2);
       scene.add(bz);
     }
-    // Diagonalstreben der Traverse
-    var strut = inst(new THREE.BoxGeometry(0.07, 0.07, 3.6), M.galv, 96, scene);
-    for (var j = 0; j < 3; j++) {
-      var zz = -24 + j * 12;
-      for (var n = -13; n <= 13; n += 2) {
-        put(strut, { x: n, y: 7.35, z: zz }, { z: 0.62, y: 0 });
-        put(strut, { x: n + 1, y: 7.35, z: zz }, { z: -0.62, y: 0 });
-      }
+    const hangers = inst(new THREE.BoxGeometry(.16, .57, .19), M.steel, 21, scene);
+    for (let z = -24; z <= 0; z += 12) {
+      for (let x = -12; x <= 12; x += 4) put(hangers, { x, y: 7.755, z });
     }
-    seal(strut);
+    seal(hangers);
 
     // Sprinkler: Steigrohr + Scheibe, Raster über Halle
     var stem = inst(new THREE.CylinderGeometry(0.028, 0.028, 0.26, 8), M.galv, 72, scene);
@@ -240,17 +227,7 @@
     }
     seal(det); seal(ledD);
 
-    // Leuchtengehäuse: Kasten + Diffusor über dem Gang
-    var hous = inst(new THREE.BoxGeometry(1.5, 0.14, 0.5), M.steel, 42, scene);
-    var dif = inst(new THREE.BoxGeometry(1.36, 0.03, 0.36),
-      new THREE.MeshBasicMaterial({ color: 0xcddceb }), 42, scene);
-    for (var z3 = -28; z3 <= 20; z3 += 4) {
-      for (var x3 = -8; x3 <= 8; x3 += 8) {
-        put(hous, { x: x3, y: 7.5, z: z3 });
-        put(dif, { x: x3, y: 7.42, z: z3 });
-      }
-    }
-    seal(hous); seal(dif);
+
   }
 
   /* ── 3. Wände: Rippen, Sockel, Schilder, Sicherheitstechnik ── */
@@ -366,10 +343,12 @@
     const rail = inst(new THREE.BoxGeometry(0.085, 3.28, 0.095), M.galv, 20, scene);
     const bolt = inst(new THREE.CylinderGeometry(0.022, 0.022, 0.017, 8), M.dark, 400, scene);
     const contact = new THREE.MeshBasicMaterial({
-      map: HALL_SURFACES.contactShadow(), transparent: true, depthWrite: false
+      map: HALL_SURFACES.contactShadow(), transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2
     });
     const grating = new THREE.MeshStandardMaterial({
-      map: HALL_SURFACES.grille(), roughness: 0.51, metalness: 0.52
+      map: HALL_SURFACES.grille(), roughness: 0.51, metalness: 0.52,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2
     });
     const contactGeo = new THREE.PlaneGeometry(4.25, 3.45);
     const grateGeo = new THREE.PlaneGeometry(0.85, 0.855);
@@ -386,7 +365,7 @@
         rack.add(hatch);
 
         const grille = new THREE.Mesh(ventGeo, ventMat);
-        grille.position.set(x, .96, side * .838);
+        grille.position.set(x, .96, side * .844);
         grille.rotation.y = side < 0 ? Math.PI : 0;
         rack.add(grille);
 
@@ -395,7 +374,7 @@
         rack.add(latch);
 
         const label = new THREE.Mesh(labelGeo, serviceLabel);
-        label.position.set(-faceX * .58, 1.62, side * .823);
+        label.position.set(-faceX * .58, 1.62, side * .83);
         label.rotation.y = side < 0 ? Math.PI : 0;
         rack.add(label);
 
@@ -423,7 +402,7 @@
       rack.add(fascia);
       const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.73, 0.2),
         new THREE.MeshBasicMaterial({ map: plateTex(id, 'SERVER') }));
-      plate.position.set(faceX * 1.044, 3.73, faceX * 0.17);
+      plate.position.set(faceX * 1.052, 3.73, faceX * 0.17);
       plate.rotation.y = faceX * Math.PI / 2;
       rack.add(plate);
 
@@ -455,7 +434,8 @@
   function floorKit(scene) {
     // Warnzone vor dem Hallenmund
     var hz = new THREE.Mesh(new THREE.PlaneGeometry(13.2, 1.3), new THREE.MeshStandardMaterial({
-      map: hazardTex(), roughness: 0.85, metalness: 0.05, transparent: true, opacity: 0.9
+      map: hazardTex(), roughness: 0.85, metalness: 0.05, transparent: true, opacity: 0.9,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2
     }));
     hz.rotation.x = -Math.PI / 2;
     hz.position.set(0, 0.014, 24.6);

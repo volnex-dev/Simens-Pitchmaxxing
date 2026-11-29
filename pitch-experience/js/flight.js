@@ -184,7 +184,7 @@
   const lookV = new THREE.Vector3(0, 3, 10);
   const par = { x: 0, y: 0, tx: 0, ty: 0 };
   const drag = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, down: false, px: 0, py: 0 };
-  let fovNow = 50;
+  const lens = { fov: 50 };
   let sceneT = 0;
   let cinema = false, cinemaTO = null;
   const veil = document.getElementById('veil');
@@ -210,6 +210,10 @@
       SCENES[cur].exit?.();
       buildOut(prev, dir);
     }
+    // Start from the actual end of the dolly move, including a mid-shot cut.
+    shot.px = cam.position.x;
+    shot.py = cam.position.y;
+    shot.pz = cam.position.z;
     cur = i;
     sceneT = 0;
     $('#brand').hidden = Boolean(s.video);
@@ -256,13 +260,13 @@
         if (cinema) scheduleCinema();
       }
     });
-    gsap.to({ v: fovNow }, {
-      v: s.fov, duration: mv, ease: 'power2.inOut',
-      onUpdate() { setFov(this.targets()[0].v); }
+    gsap.to(lens, {
+      overwrite: true, fov: s.fov, duration: mv, ease: 'power2.inOut',
+      onUpdate() { setFov(lens.fov); }
     });
     // hauchdünner, gleichmäßiger Push-in, während die Szene steht — kein Wackeln
     shot.push = 0;
-    if (!reduced) gsap.to(shot, { push: s.push === 0 ? 0 : 0.5, duration: 10, ease: 'none', delay: mv });
+    if (!reduced) gsap.to(shot, { push: s.push === 0 ? 0 : 0.5, duration: 10, ease: 'sine.inOut', delay: mv });
 
     // Regie: der Fokus wandert zum neuen Abschnitt, der Rest der Halle tritt zurück
     gsap.killTweensOf(W.state, 'focusX,focusZ,focusAmt,focusR');
@@ -285,7 +289,7 @@
   }
 
   function setFov(v) {
-    fovNow = v;
+    lens.fov = v;
     cam.fov = v;
     cam.updateProjectionMatrix();
   }
@@ -429,9 +433,9 @@
     // Parallax & Drag weich
     par.x += (par.tx - par.x) * Math.min(1, dt * 2.2);
     par.y += (par.ty - par.y) * Math.min(1, dt * 2.2);
-    drag.yaw += (drag.tyaw - drag.yaw) * Math.min(1, dt * 4);
-    drag.pitch += (drag.tpitch - drag.pitch) * Math.min(1, dt * 4);
-    if (!drag.down) { drag.tyaw *= 1 - Math.min(1, dt * 0.9); drag.tpitch *= 1 - Math.min(1, dt * 0.9); }
+    drag.yaw += (drag.tyaw - drag.yaw) * (1 - Math.exp(-dt * 5));
+    drag.pitch += (drag.tpitch - drag.pitch) * (1 - Math.exp(-dt * 5));
+    if (!drag.down) { drag.tyaw *= Math.exp(-dt * 1.4); drag.tpitch *= Math.exp(-dt * 1.4); }
 
     // Shot-Position (feste Einstellung pro Szene, gleichmäßige Fahrt dazwischen)
     tmpP.set(shot.px, shot.py, shot.pz);
