@@ -75,6 +75,8 @@
     buildLights();
     buildShell();
     buildRacks();
+    if (global.DETAIL) global.DETAIL.build(api);
+    buildEnvironment();
     buildSensorCloud();
     buildDerive();
     buildDust();
@@ -82,8 +84,6 @@
     buildConduit();
     buildChain();
     buildLattice();
-    if (global.DETAIL) global.DETAIL.build(api);
-    buildEnvironment();
     reflection = HALL_RENDERING.createFloorReflection(floorMesh);
     setupPost();
     return true;
@@ -124,7 +124,7 @@
     scene.add(alarmLight);
 
     for (const z of [-16, -4, 8, 20]) {
-      const p = new THREE.PointLight(0xf5f7ff, 1.26, 17, 1.6);
+      const p = new THREE.PointLight(z === -4 || z === 20 ? 0xfff0dc : 0xd4e8ff, 1.55, 17, 1.6);
       p.position.set(0, 5.4, z);
       scene.add(p);
       stripLights.push(p);
@@ -139,53 +139,31 @@
     scene.add(focusSpot);
   }
 
-  /* ── Environment: kleine prozedurale Reflexionskarte (PMREM) ──
-     Gibt Metall, Glas und lackierten Blechen echte Highlights, ohne
-     dass eine Datei geladen werden muss. */
+  // Capture the installed equipment and practical lights before adding animated overlays.
   function buildEnvironment() {
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 128;
-    const x = c.getContext('2d');
-    const sky = x.createLinearGradient(0, 0, 0, 128);
-    sky.addColorStop(0, '#777f84');
-    sky.addColorStop(0.42, '#56616a');
-    sky.addColorStop(0.55, '#394044');
-    sky.addColorStop(1, '#4c4946');
-    x.fillStyle = sky;
-    x.fillRect(0, 0, 256, 128);
-    for (let i = 0; i < 8; i++) {
-      x.fillStyle = 'rgba(221,231,241,.3)';
-      x.fillRect(i * 32, 27, 20, 12);
-      x.fillStyle = '#fff9ec';
-      x.fillRect(i * 32 + 2, 30, 16, 3);
-    }
-    x.fillStyle = '#b8c2c9';
-    x.fillRect(23, 50, 37, 11);
-    x.fillRect(153, 57, 20, 8);
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.mapping = THREE.EquirectangularReflectionMapping;
-    tex.encoding = THREE.sRGBEncoding;
+    const capture = new THREE.WebGLCubeRenderTarget(128);
+    const probe = new THREE.CubeCamera(.12, 90, capture);
+    const filter = new THREE.PMREMGenerator(renderer);
     try {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      pmrem.compileEquirectangularShader();
-      const env = pmrem.fromEquirectangular(tex).texture;
-      scene.environment = env;
-      pmrem.dispose();
-    } catch (e) { /* PMREM nicht verfügbar — bleibt ohne Reflexion */ }
-    tex.dispose();
+      probe.position.set(1.75, 2.35, 2.8);
+      probe.update(renderer, scene);
+      scene.environment = filter.fromCubemap(capture.texture).texture;
+    } finally {
+      filter.dispose();
+      capture.dispose();
+    }
 
     // Reflexionsstärke pro Materialart justieren
     scene.traverse(o => {
       const m = o.material;
       if (!m || m.isShaderMaterial || !('envMapIntensity' in m)) return;
-      m.envMapIntensity = o === floorMesh ? 0.29 : (m.metalness > 0.45 ? 0.52 : 0.24);
+      m.envMapIntensity = o === floorMesh ? 0.31 : (m.metalness > 0.45 ? 0.82 : 0.36);
     });
   }
 
   /* ── Hülle: Boden, Wände, Decke, Glastrennwand + Türen ────── */
   let doorL, doorR, evacStrips = [], ceilBars = [];
-  let floorMesh, reflection;
+  let floorMesh, reflection, occlusionPass;
   function buildShell() {
     const floorMat = new THREE.MeshStandardMaterial({
       ...HALL_SURFACES.floor(), color: 0x626c73, bumpScale: 0.007, roughness: 0.91, metalness: 0.035
@@ -205,7 +183,7 @@
     scene.add(entryFloor);
 
     const wallMat = new THREE.MeshStandardMaterial({
-      ...HALL_SURFACES.coatedMetal(), color: 0x30363b, bumpScale: 0.003, roughness: 0.91, metalness: 0.05, side: THREE.DoubleSide
+      ...HALL_SURFACES.wallPanels(), color: 0x4a535a, bumpScale: 0.014, roughness: 0.79, metalness: 0.05, side: THREE.DoubleSide
     });
     for (const sx of [-1, 1]) {
       const w = new THREE.Mesh(new THREE.PlaneGeometry(62, 8), wallMat);
@@ -392,6 +370,45 @@
       return new THREE.InstancedMesh(new THREE.PlaneGeometry(1.24, 1), material, 200);
     });
     const faceCounts = [0, 0, 0, 0];
+    const trims = [];
+    function batch(geometry, material, capacity) {
+      const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+      mesh.count = 0;
+      mesh.receiveShadow = true;
+      trims.push(mesh);
+      return mesh;
+    }
+    const nickel = new THREE.MeshStandardMaterial({ color: 0x545e63, metalness: .68, roughness: .35 });
+    const polymer = new THREE.MeshStandardMaterial({ color: 0x12191e, metalness: .08, roughness: .73 });
+    const carrier = batch(HALL_SURFACES.beveledBox(.085, .073, .032, .005), polymer, 1600);
+    const catchTab = batch(new THREE.BoxGeometry(.047, .012, .012), nickel, 1600);
+    const boot = batch(new THREE.BoxGeometry(.026, .024, .059), polymer, 180);
+    const cables = Array.from({length: 6}, (_, lane) => {
+      // Local X spans the switch face; local Z points into the aisle.
+      const port = -.498 + lane * .083;
+      const bundle = -.676 + lane * .013;
+      const path = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(port, .016, .024),
+        new THREE.Vector3(port, .012, .091),
+        new THREE.Vector3(port - .031, -.047, .135 + lane * .007),
+        new THREE.Vector3(bundle + .065, -.098 - lane * .019, .154 + lane * .004),
+        new THREE.Vector3(bundle, -.15 - lane * .018, .123),
+        new THREE.Vector3(bundle, -.30 - lane * .014, .065),
+        new THREE.Vector3(bundle, -.33 - lane * .014, -.015)
+      ]);
+      const jacket = new THREE.MeshStandardMaterial({
+        color: [0x274b6d, 0x365977, 0x686657, 0x244d65, 0x716037, 0x344957][lane],
+        metalness: .05, roughness: .49
+      });
+      return batch(new THREE.TubeGeometry(path, 24, .009, 7, false), jacket, 30);
+    });
+    const trimMount = new THREE.Object3D();
+    function placeTrim(mesh, p, face, u, y, depth) {
+      trimMount.rotation.y = face * Math.PI / 2;
+      trimMount.position.set(p.x + face * depth, y, p.z - face * u);
+      trimMount.updateMatrix();
+      mesh.setMatrixAt(mesh.count++, trimMount.matrix);
+    }
     const cases = new THREE.InstancedMesh(new THREE.BoxGeometry(0.92, 1, 1.24),
       new THREE.MeshStandardMaterial({ color: 0x1c2329, roughness: 0.62, metalness: 0.32 }), 200);
     blades = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.024, 0.024),
@@ -405,6 +422,19 @@
         const type = (slot + i) % 9 === 0 ? 2 : (slot + i * 2) % 11 === 0 ? 3 : slot % 3 === 0 ? 1 : 0;
         const y = 0.43 + slot * 0.157;
         const h = type === 3 ? 0.147 : type === 2 ? 0.104 : 0.133;
+        if (type === 2) {
+          cables.forEach((cable, lane) => {
+            placeTrim(cable, p, face, 0, y, .935);
+            placeTrim(boot, p, face, -.498 + lane * .083, y + .016, .958);
+          });
+        } else if (type < 2) {
+          const bays = type === 0 ? 8 : 4;
+          for (let bay = 0; bay < bays; bay++) {
+            const u = ((37 + (bay + .5) * 352 / bays) / 512 - .5) * 1.24;
+            placeTrim(carrier, p, face, u, y, .951);
+            placeTrim(catchTab, p, face, u, y - .018, .972);
+          }
+        }
         const dz = face * 0.55;
         m.makeScale(1, h, 1).setPosition(p.x + face * 0.47, y, p.z);
         cases.setMatrixAt(b, m);
@@ -430,7 +460,7 @@
     cases.instanceMatrix.needsUpdate = true;
     blades.instanceMatrix.needsUpdate = true;
     blades.instanceColor.needsUpdate = true;
-    scene.add(cases, blades);
+    scene.add(cases, blades, ...trims);
 
     // 80 Aktuatoren als Instanz (8 je Rack, an der Gangseite)
     actuators = new THREE.InstancedMesh(new THREE.SphereGeometry(0.034, 8, 6),
@@ -974,6 +1004,13 @@
       if (!THREE.EffectComposer || !THREE.UnrealBloomPass) { usePost = false; return; }
       composer = new THREE.EffectComposer(renderer);
       composer.addPass(new THREE.RenderPass(scene, camera));
+      if (renderer.capabilities.isWebGL2 || renderer.extensions.has('WEBGL_depth_texture')) {
+        for (const target of [composer.renderTarget1, composer.renderTarget2]) {
+          target.depthTexture = new THREE.DepthTexture(target.width, target.height, THREE.UnsignedIntType);
+        }
+        occlusionPass = HALL_RENDERING.createOcclusionPass(camera);
+        composer.addPass(occlusionPass);
+      }
       bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.32, 0.83);
       composer.addPass(bloomPass);
       if (THREE.GammaCorrectionShader) {
@@ -1049,6 +1086,7 @@
     renderer.setPixelRatio(scale);
     if (composer) composer.setPixelRatio(scale);
     reflection.resize(innerWidth, innerHeight, quality);
+    if (occlusionPass) occlusionPass.uniforms.pixel.value.set(1 / Math.max(1, innerWidth * scale), 1 / Math.max(1, innerHeight * scale));
     if (fxaaPass) fxaaPass.material.uniforms.resolution.value.set(
       1 / Math.max(1, innerWidth * scale), 1 / Math.max(1, innerHeight * scale)
     );
@@ -1058,6 +1096,7 @@
     quality = q;
     flameUniforms.uSteps.value = [21, 32, 44][q];
     applyPixelRatio();
+    if (occlusionPass) occlusionPass.enabled = q === 2;
     if (bloomPass) bloomPass.enabled = q >= 1;
     if (fxaaPass) fxaaPass.enabled = q >= 1;
     if (dust) dust.visible = q >= 1;
@@ -1126,7 +1165,7 @@
       blades.instanceColor.needsUpdate = true;
     }
     if (hemiLight) {
-      hemiLight.intensity = 0.53 * (1 - fa * 0.23);
+      hemiLight.intensity = 0.46 * (1 - fa * 0.23);
       keyLight.intensity = 1.05 * (1 - fa * 0.36);
       fillLight.intensity = 0.43 * (1 - fa * 0.38);
       focusSpot.intensity = fa * 2.0;
@@ -1211,9 +1250,10 @@
     for (let i = 0; i < ceilBars.length; i++) {
       const b = ceilBars[i];
       const dim = (1 - state.fireLevel * 0.55) * (0.18 + 0.82 * wOf(0, b.position.z));
-      b.material.color.setRGB(0.85 * dim, 0.94 * dim, dim);
+      const warm = i % 3 === 0;
+      b.material.color.setRGB((warm ? 1.0 : .83) * dim, .93 * dim, (warm ? .80 : 1.0) * dim);
     }
-    for (const p of stripLights) p.intensity = 1.26 * (1 - state.fireLevel * 0.45) * (0.52 + 0.48 * wOf(0, p.position.z));
+    for (const p of stripLights) p.intensity = 1.55 * (1 - state.fireLevel * 0.45) * (0.52 + 0.48 * wOf(0, p.position.z));
 
     // ── Sensorpunkte / Lattice
     sensorUni.uTime.value = t;
@@ -1384,7 +1424,10 @@
   /* ── Render ───────────────────────────────────────────────── */
   function render() {
     reflection.render(renderer, scene, camera);
-    if (usePost && composer) composer.render();
+    if (usePost && composer) {
+      if (occlusionPass) occlusionPass.uniforms.tDepth.value = composer.readBuffer.depthTexture;
+      composer.render();
+    }
     else renderer.render(scene, camera);
   }
 

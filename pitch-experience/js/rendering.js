@@ -292,6 +292,51 @@
   }
 
 
+
+  function createOcclusionPass(camera) {
+    return new THREE.ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null }, tDepth: { value: null },
+        pixel: { value: new THREE.Vector2() },
+        projection: { value: camera.projectionMatrix },
+        inverseProjection: { value: camera.projectionMatrixInverse }
+      },
+      vertexShader: THREE.GammaCorrectionShader.vertexShader,
+      fragmentShader: `
+        uniform sampler2D tDiffuse, tDepth;
+        uniform vec2 pixel;
+        uniform mat4 projection, inverseProjection;
+        varying vec2 vUv;
+        vec3 viewPoint(vec2 uv) {
+          vec4 pos = inverseProjection * vec4(uv * 2.0 - 1.0, texture2D(tDepth,uv).r * 2.0 - 1.0, 1.0);
+          return pos.xyz / pos.w;
+        }
+        void main() {
+          vec4 color = texture2D(tDiffuse,vUv);
+          vec3 p = viewPoint(vUv);
+          vec3 dx = viewPoint(vUv + vec2(pixel.x,0)) - p;
+          vec3 dx2 = p - viewPoint(vUv - vec2(pixel.x,0));
+          vec3 dy = viewPoint(vUv + vec2(0,pixel.y)) - p;
+          vec3 dy2 = p - viewPoint(vUv - vec2(0,pixel.y));
+          vec3 n = cross(abs(dx.z)<abs(dx2.z)?dx:dx2,abs(dy.z)<abs(dy2.z)?dy:dy2);
+          n /= max(length(n),.000001);
+          vec2 spread = vec2(projection[0][0],projection[1][1]) * .24 / max(-p.z,.3);
+          float shade = 0.0;
+          for(int i=0;i<12;i++) {
+            float k = float(i)+.5;
+            float a = k * 2.39996;
+            vec2 uv = clamp(vUv + vec2(cos(a),sin(a)) * spread * sqrt(k/12.0),pixel,1.0-pixel);
+            vec3 d = viewPoint(uv)-p;
+            float dist = length(d);
+            shade += max(dot(n,d)/max(dist,.0001)-.075,0.0) * (1.0-smoothstep(.10,.62,dist));
+          }
+          gl_FragColor = vec4(color.rgb * (1.0 - min(.36,shade*.091)),color.a);
+        }
+      `
+    });
+  }
+
+
   function createColorPass() {
     const gamma = THREE.GammaCorrectionShader;
     return new THREE.ShaderPass({
@@ -315,6 +360,6 @@
     });
   }
 
-  global.HALL_RENDERING = { createFloorReflection, createRackFire, createColorPass };
+  global.HALL_RENDERING = { createFloorReflection, createRackFire, createColorPass, createOcclusionPass };
 })(window);
 

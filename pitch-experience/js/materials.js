@@ -203,6 +203,46 @@
     return { roughnessMap: bumpMap, bumpMap };
   }
 
+  function wallPanels() {
+    const c = canvas(512, 512);
+    const relief = canvas(512, 512);
+    relief.fillStyle = '#999';
+    relief.fillRect(0, 0, 512, 512);
+    const light = c.createRadialGradient(262, -80, 16, 245, 70, 494);
+    light.addColorStop(0, '#dce1e1');
+    light.addColorStop(.48, '#afb7b9');
+    light.addColorStop(1, '#788489');
+    c.fillStyle = light;
+    c.fillRect(0, 0, 512, 512);
+    for (let x = 0; x < 512; x += 128) {
+      c.fillStyle = '#505a60';
+      c.fillRect(x, 0, 2, 512);
+      c.fillStyle = 'rgba(236,240,240,.25)';
+      c.fillRect(x + 2, 0, 2, 512);
+      relief.fillStyle = '#444';
+      relief.fillRect(x, 0, 2, 512);
+      for (const y of [26, 238, 480]) {
+        screw(c, x + 10, y, 2);
+        screw(c, x + 118, y, 2);
+      }
+      for (let y = 65; y < 118; y += 6) {
+        c.fillStyle = '#515e64';
+        c.fillRect(x + 18, y, 92, 2);
+        relief.fillRect(x + 18, y, 92, 2);
+      }
+    }
+    c.fillStyle = '#515b60';
+    c.fillRect(0, 401, 512, 3);
+    c.fillStyle = '#343d41';
+    c.fillRect(0, 489, 512, 23);
+    const maps = {map: texture(c), bumpMap: texture(relief, false)};
+    for (const map of Object.values(maps)) {
+      map.wrapS = THREE.RepeatWrapping;
+      map.repeat.x = 7;
+    }
+    return maps;
+  }
+
   function ceiling() {
     const ctx = canvas(128, 128);
     const panel = ctx.createLinearGradient(0, 0, 128, 128);
@@ -236,6 +276,6 @@
     return box;
   }
 
-  global.HALL_SURFACES = { floor, grille, serverFace, contactShadow, coatedMetal, ceiling, beveledBox };
+  global.HALL_SURFACES = { floor, grille, serverFace, contactShadow, coatedMetal, wallPanels, ceiling, beveledBox };
 })(window);
 
