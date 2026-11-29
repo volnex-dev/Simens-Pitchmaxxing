@@ -80,11 +80,11 @@
     buildDust();
     buildFireFx();
     buildConduit();
-    buildPeople();
     buildChain();
     buildLattice();
     if (global.DETAIL) global.DETAIL.build(api);
     buildEnvironment();
+    reflection = HALL_RENDERING.createFloorReflection(floorMesh);
     setupPost();
     return true;
   }
@@ -115,7 +115,7 @@
     fillLight.position.set(-10, 8, -18);
     scene.add(fillLight);
 
-    fireLight = new THREE.PointLight(0xff5a1e, 0, 24, 2.1);
+    fireLight = new THREE.PointLight(0xff6a24, 0, 9, 2.5);
     fireLight.position.set(FIRE_AT.x - 1.4, 2.0, FIRE_AT.z);
     scene.add(fireLight);
 
@@ -185,10 +185,10 @@
 
   /* ── Hülle: Boden, Wände, Decke, Glastrennwand + Türen ────── */
   let doorL, doorR, evacStrips = [], ceilBars = [];
-  let floorMesh;
+  let floorMesh, reflection;
   function buildShell() {
     const floorMat = new THREE.MeshStandardMaterial({
-      ...HALL_SURFACES.floor(), color: 0x687077, bumpScale: 0.013, roughness: 0.65, metalness: 0.12
+      ...HALL_SURFACES.floor(), color: 0x626c73, bumpScale: 0.007, roughness: 0.91, metalness: 0.035
     });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 62), floorMat);
     floor.rotation.x = -Math.PI / 2;
@@ -205,7 +205,7 @@
     scene.add(entryFloor);
 
     const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x2b333b, roughness: 0.87, metalness: 0.05, side: THREE.DoubleSide
+      ...HALL_SURFACES.coatedMetal(), color: 0x30363b, bumpScale: 0.003, roughness: 0.91, metalness: 0.05, side: THREE.DoubleSide
     });
     for (const sx of [-1, 1]) {
       const w = new THREE.Mesh(new THREE.PlaneGeometry(62, 8), wallMat);
@@ -236,7 +236,7 @@
 
     // Decke + Lichtleisten
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(30, 62),
-      new THREE.MeshStandardMaterial({ color: 0x202831, roughness: 0.94 }));
+      new THREE.MeshStandardMaterial({ ...HALL_SURFACES.ceiling(), color: 0x303842, roughness: 0.92 }));
     ceil.rotation.x = Math.PI / 2;
     ceil.position.set(0, 8, -2);
     scene.add(ceil);
@@ -303,10 +303,13 @@
   const rackBase = new THREE.Color(0x171f28);
   const ledBase = new THREE.Color(0x559f87);
   function buildRacks() {
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x242c33, roughness: 0.44, metalness: 0.53 });
-    const postGeo = new THREE.BoxGeometry(0.1, 4, 0.1);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x242c33, roughness: 0.36, metalness: 0.68 });
+    const postGeo = HALL_SURFACES.beveledBox(0.1, 4, 0.1, 0.013);
+    const jambGeo = HALL_SURFACES.beveledBox(0.07, 3.9, 0.1, 0.01);
     const panelGeo = new THREE.BoxGeometry(0.06, 4, 1.5);
-    const capGeo = new THREE.BoxGeometry(2.1, 0.14, 1.6);
+    const sideGeo = new THREE.BoxGeometry(1.88, 3.7, 0.072);
+    const capGeo = HALL_SURFACES.beveledBox(2.1, 0.14, 1.6, 0.024);
+    const panels = HALL_SURFACES.coatedMetal();
     const podGeo = new THREE.BoxGeometry(0.24, 0.11, 0.24);
     const podMat = new THREE.MeshBasicMaterial({ color: 0x0f8f7c });
     const ledMat = new THREE.MeshBasicMaterial({ color: 0x17a68d });
@@ -317,7 +320,7 @@
       g.position.copy(p);
 
       const shellMat = new THREE.MeshStandardMaterial({
-        color: 0x171f28, roughness: 0.46, metalness: 0.48,
+        ...panels, color: 0x171f28, bumpScale: 0.0025, roughness: 0.66, metalness: 0.33,
         emissive: new THREE.Color(0x000000), emissiveIntensity: 1
       });
       rackMats.push(shellMat);
@@ -328,7 +331,7 @@
       backPanel.position.set(-faceX * 1.0, 2, 0);
       g.add(backPanel);
       for (const sz of [-1, 1]) {
-        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.07, 3.9, 0.1), frameMat);
+        const jamb = new THREE.Mesh(jambGeo, frameMat);
         jamb.position.set(faceX * 1.0, 2, sz * 0.75);
         g.add(jamb);
       }
@@ -347,7 +350,7 @@
       }
       // Folded side panels leave the front mounting rails and service bays exposed.
       for (const z of [-0.78, 0.78]) {
-        const skin = new THREE.Mesh(new THREE.BoxGeometry(1.88, 3.7, 0.072), shellMat);
+        const skin = new THREE.Mesh(sideGeo, shellMat);
         skin.position.set(0, 2.02, z);
         g.add(skin);
         const seam = new THREE.Mesh(new THREE.BoxGeometry(0.012, 3.56, 0.018), frameMat);
@@ -381,11 +384,13 @@
     // Rack units share four face maps. Device cases and status LEDs are separate batches.
     const m = new THREE.Matrix4();
     const mount = new THREE.Object3D();
-    const faceSets = Array.from({ length: 4 }, (_, type) => new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(1.24, 1),
-      new THREE.MeshStandardMaterial({ map: HALL_SURFACES.serverFace(type), roughness: 0.52, metalness: 0.32 }),
-      200
-    ));
+    const faceSets = Array.from({ length: 4 }, (_, type) => {
+      const faceMaps = HALL_SURFACES.serverFace(type);
+      const material = new THREE.MeshStandardMaterial({
+        ...faceMaps, bumpScale: 0.003, roughness: 0.54, metalness: 0.34
+      });
+      return new THREE.InstancedMesh(new THREE.PlaneGeometry(1.24, 1), material, 200);
+    });
     const faceCounts = [0, 0, 0, 0];
     const cases = new THREE.InstancedMesh(new THREE.BoxGeometry(0.92, 1, 1.24),
       new THREE.MeshStandardMaterial({ color: 0x1c2329, roughness: 0.62, metalness: 0.32 }), 200);
@@ -603,9 +608,9 @@
   }
 
   /* ── Feuer-Schicht: Rauch, Funken, Glut, Schockwelle ──────── */
-  let smoke, smokeLife, smokeVel, embers, emberVel, emberLife, flames, flameUniforms, shock, shockT;
+  let smoke, smokeLife, smokeVel, embers, emberVel, emberLife, rackFire, flameUniforms, shock, shockT;
   function buildFireFx() {
-    const ns = 180;
+    const ns = 85;
     const sp = new Float32Array(ns * 3);
     const ss = new Float32Array(ns);
     const sa = new Float32Array(ns);
@@ -647,7 +652,7 @@
     scene.add(smoke);
 
     // Funken
-    const ne = 420;
+    const ne = 38;
     const ep = new Float32Array(ne * 3);
     const es = new Float32Array(ne);
     const ea = new Float32Array(ne);
@@ -695,84 +700,18 @@
   }
 
   function buildFlames() {
-    flameUniforms = { uTime: { value: 0 }, uLevel: { value: 0 } };
-    const base = new THREE.ShaderMaterial({
-      uniforms: { ...flameUniforms, uSeed: { value: 0 } },
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec2 vUv;
-        uniform float uTime, uLevel, uSeed;
-
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-        }
-        float noise(vec2 p) {
-          vec2 i = floor(p), f = fract(p);
-          vec2 s = f * f * (3.0 - 2.0 * f);
-          return mix(mix(hash(i), hash(i + vec2(1,0)), s.x),
-            mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), s.x), s.y);
-        }
-        void main() {
-          float y = vUv.y;
-          vec2 p = vec2(vUv.x * 5.0 + uSeed, y * 4.1 - uTime * 2.9);
-          float eddies = noise(p) * .58 + noise(p * 2.1) * .28 + noise(p * 4.3) * .14;
-          float filaments = noise(vec2(p.x * 3.8, p.y * 1.24)
-            + vec2(noise(p * 1.7) * 2.3, 0.0));
-          float bend = (noise(vec2(uTime * 1.7 + uSeed, y * 4.7)) - .5) * y * .68;
-          float edge = abs(vUv.x - .5 + bend);
-          float taper = .46 - y * .36;
-          float body = (taper - edge) * 1.42 + (eddies - .49) * (.83 + y * .87);
-          body -= smoothstep(.54, 1.0, y) * .49;
-          float border = smoothstep(0.0, .15, vUv.x) * (1.0 - smoothstep(.85, 1.0, vUv.x));
-          float openings = smoothstep(.14, .72, filaments + body * .42);
-          float alpha = smoothstep(-.05, .18, body) * smoothstep(0.0, .15, y)
-            * border * uLevel * (.42 + .58 * openings);
-          float core = smoothstep(.15, .57, body + .21 * (filaments - .5)) * (1.0 - smoothstep(.25, .86, y));
-          vec3 hot = mix(vec3(.67,.028,.003), vec3(1.0,.24,.014), smoothstep(.02,.30,body));
-          hot = mix(hot, vec3(1.0,.83,.35), core);
-          gl_FragColor = vec4(hot, alpha * .88);
-          #include <encodings_fragment>
-        }
-      `
-    });
-    const geo = new THREE.PlaneGeometry(1, 1);
-    flames = new THREE.Group();
-    const tongues = [
-      [-1.12, 0.7, -0.35, 0.90, 2.40, -1.71],
-      [-1.26, 1.0, 0.24, 1.08, 2.96, -1.4],
-      [-1.02, 1.7, 0.5, 0.78, 2.12, -1.95],
-      [-1.14, 0.5, 0.59, 0.65, 2.06, -1.03],
-      [-1.27, 1.9, -0.17, 0.76, 2.48, -1.12]
-    ];
-    tongues.forEach(([x, y, z, width, height, angle], i) => {
-      const mat = i === 0 ? base : base.clone();
-      Object.assign(mat.uniforms, flameUniforms);
-      mat.uniforms.uSeed.value = i * 7.4;
-      const flame = new THREE.Mesh(geo, mat);
-      flame.position.set(x, y, z);
-      flame.rotation.y = angle;
-      flame.userData.height = height;
-      flame.userData.base = y;
-      flame.scale.set(width, height, 1);
-      flames.add(flame);
-    });
-    flames.position.copy(FIRE_AT);
-    flames.visible = false;
-    scene.add(flames);
+    flameUniforms = {
+      uTime: { value: 0 }, uLevel: { value: 0 }, uSmoke: { value: 0 }, uSteps: { value: 44 }
+    };
+    rackFire = HALL_RENDERING.createRackFire(FIRE_AT, flameUniforms);
+    scene.add(rackFire);
   }
 
   function resetSmoke(i, sp, vel, life, anywhere) {
     const j = i * 3;
-    const spread = anywhere ? 1.5 : 0.78;
-    sp[j] = FIRE_AT.x - 1.04 + (Math.random() - 0.5) * spread;
-    sp[j + 1] = 2.38 + Math.random() * (anywhere ? 3.6 : 0.94);
+    const spread = anywhere ? 0.72 : 0.43;
+    sp[j] = FIRE_AT.x - 1.47 + (Math.random() - 0.5) * spread;
+    sp[j + 1] = 2.85 + Math.random() * (anywhere ? 2.5 : 0.64);
     sp[j + 2] = FIRE_AT.z + (Math.random() - 0.5) * spread;
     vel[j] = -0.07 - Math.random() * 0.35;
     vel[j + 1] = 0.61 + Math.random() * 1.15;
@@ -786,16 +725,16 @@
 
   function resetEmber(i, ep, vel, life) {
     const j = i * 3;
-    ep[j] = FIRE_AT.x - 1.08 + (Math.random() - 0.5) * 0.61;
-    ep[j + 1] = 0.3 + Math.random() * 2.6;
-    ep[j + 2] = FIRE_AT.z + (Math.random() - 0.5) * 1.5;
+    ep[j] = FIRE_AT.x - 0.99 - Math.random() * 0.23;
+    ep[j + 1] = 0.91 + Math.random() * 0.4;
+    ep[j + 2] = FIRE_AT.z - 0.08 + (Math.random() - 0.5) * 0.58;
     vel[j] = (Math.random() - 0.5) * 0.55;
     vel[j + 1] = 0.9 + Math.random() * 2.0;
     vel[j + 2] = (Math.random() - 0.5) * 0.55;
     life[i] = Math.random();
     if (!embers) return;
     const s = embers.geometry.attributes.aSize;
-    if (s) s.array[i] = 0.35 + Math.random() * 0.9;
+    if (s) s.array[i] = 0.08 + Math.random() * 0.15;
   }
 
   /* ── Konduit: Agent → Proxy-Hülle → Controller ────────────── */
@@ -955,72 +894,6 @@
     scene.add(G.conduit);
   }
 
-  /* ── Personen ─────────────────────────────────────────────── */
-  let people = [], evacOn = 0;
-  function buildPeople() {
-    G.people = new THREE.Group();
-    const fabric = new THREE.MeshStandardMaterial({ color: 0x252d35, roughness: 0.95 });
-    const shoes = new THREE.MeshStandardMaterial({ color: 0x171a20, roughness: 0.87 });
-    const skin = new THREE.MeshStandardMaterial({ color: 0x78513e, roughness: 0.82 });
-    const torsoGeo = new THREE.CylinderGeometry(0.2, 0.16, 0.39, 12);
-    const limbGeo = new THREE.CylinderGeometry(1, 0.78, 1, 8);
-    const ovalGeo = new THREE.SphereGeometry(1, 12, 8);
-    const shoeGeo = new THREE.BoxGeometry(0.11, 0.08, 0.23);
-    const spots = [[-3.4, -6], [-1.8, 4], [2.4, -10], [3.0, 6], [-2.6, 12], [1.2, -1]];
-    for (const [x, z] of spots) {
-      const g = new THREE.Group();
-      const vest = new THREE.MeshStandardMaterial({
-        color: 0xac8f38, roughness: 0.8, emissiveIntensity: 0.08
-      });
-      const torso = new THREE.Mesh(torsoGeo, vest);
-      torso.position.y = 1.22;
-      torso.scale.z = 0.61;
-      const helmet = new THREE.Mesh(ovalGeo, vest);
-      helmet.position.y = 1.64;
-      helmet.scale.set(0.13, 0.071, 0.135);
-      const brim = new THREE.Mesh(ovalGeo, vest);
-      brim.position.set(0, 1.605, 0.021);
-      brim.scale.set(0.145, 0.017, 0.159);
-      const head = new THREE.Mesh(ovalGeo, skin);
-      head.position.y = 1.53;
-      head.scale.set(0.089, 0.108, 0.087);
-      g.add(torso, head, helmet, brim);
-
-      const arms = [], legs = [];
-      for (const side of [-1, 1]) {
-        const arm = new THREE.Group();
-        arm.position.set(side * 0.195, 1.35, 0);
-        arm.rotation.z = side * 0.09;
-        const sleeve = new THREE.Mesh(limbGeo, fabric);
-        sleeve.position.y = -0.21;
-        sleeve.scale.set(0.061, 0.43, 0.066);
-        const hand = new THREE.Mesh(ovalGeo, skin);
-        hand.position.y = -0.445;
-        hand.scale.set(0.041, 0.065, 0.043);
-        arm.add(sleeve, hand);
-        arms.push(arm);
-
-        const leg = new THREE.Group();
-        leg.position.set(side * 0.085, 1.02, 0);
-        const trousers = new THREE.Mesh(limbGeo, fabric);
-        trousers.position.y = -0.48;
-        trousers.scale.set(0.076, 0.96, 0.082);
-        const boot = new THREE.Mesh(shoeGeo, shoes);
-        boot.position.set(0, -0.976, 0.048);
-        leg.add(trousers, boot);
-        legs.push(leg);
-        g.add(arm, leg);
-      }
-      g.position.set(x, 0, z);
-      g.userData = { home: new THREE.Vector3(x, 0, z), phase: Math.random() * TAU,
-        trapped: false, vest, arms, legs };
-      G.people.add(g);
-      people.push(g);
-    }
-    G.people.visible = false;
-    scene.add(G.people);
-  }
-
   /* ── Merkle-Audit-Kette ───────────────────────────────────── */
   let chain = [], chainLine;
   function buildChain() {
@@ -1104,7 +977,7 @@
       bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.32, 0.83);
       composer.addPass(bloomPass);
       if (THREE.GammaCorrectionShader) {
-        gammaPass = new THREE.ShaderPass(THREE.GammaCorrectionShader);
+        gammaPass = HALL_RENDERING.createColorPass();
         composer.addPass(gammaPass);
       }
       if (THREE.FXAAShader) {
@@ -1125,8 +998,8 @@
     time: 0,
     telemetry: { temp: 23.4, smoke: 0.1, o2: 20.9, co2: 420, dose: 0, occ: 1 },
     heat: new Array(10).fill(0),
-    groupT: { conduit: 0, people: 0, chain: 0, lattice: 0 },
-    groupA: { conduit: 0, people: 0, chain: 0, lattice: 0 },
+    groupT: { conduit: 0, chain: 0, lattice: 0 },
+    groupA: { conduit: 0, chain: 0, lattice: 0 },
     alarm: 0,
     blockPulse: 0,
     // Guard-Features
@@ -1175,6 +1048,7 @@
     const scale = Math.max(0.65, r) * (quality === 0 ? 0.78 : quality === 1 ? 0.92 : 1);
     renderer.setPixelRatio(scale);
     if (composer) composer.setPixelRatio(scale);
+    reflection.resize(innerWidth, innerHeight, quality);
     if (fxaaPass) fxaaPass.material.uniforms.resolution.value.set(
       1 / Math.max(1, innerWidth * scale), 1 / Math.max(1, innerHeight * scale)
     );
@@ -1182,6 +1056,7 @@
 
   function setQuality(q) {
     quality = q;
+    flameUniforms.uSteps.value = [21, 32, 44][q];
     applyPixelRatio();
     if (bloomPass) bloomPass.enabled = q >= 1;
     if (fxaaPass) fxaaPass.enabled = q >= 1;
@@ -1211,23 +1086,23 @@
 
     // ── Feuer
     const fl = state.fireLevel;
-    fireLight.intensity = fl * (10.5 + Math.sin(t * 9.3) * 2.3 + Math.sin(t * 21.7) * 1.4);
-    fireLight.color.setRGB(1.0, 0.30 + (1 - fl) * 0.24, 0.09);
-    fireLight.position.set(
-      FIRE_AT.x - 1.2 + Math.sin(t * 1.7) * 0.2,
-      1.4 + fl * 1.8,
-      FIRE_AT.z + Math.cos(t * 1.3) * 0.2
-    );
-    const isActiveFire = state.firePhase !== 'suppressed' && state.firePhase !== 'burnt';
-    const flameLevel = isActiveFire ? THREE.MathUtils.smoothstep(fl, 0.09, 0.8) : 0;
+    const activeFire = state.firePhase !== 'suppressed' && state.firePhase !== 'burnt';
+    const flameProgress = THREE.MathUtils.smoothstep(fl, 0.12, 0.79);
+    const combustion = state.firePhase === 'smouldering' ? 0.21 : 1;
+    const openFlame = activeFire ? flameProgress * combustion : 0;
+    const level = flameUniforms.uLevel;
+    level.value += (openFlame - level.value) * Math.min(1, dt * 4.7);
+    const smokeTarget = activeFire ? THREE.MathUtils.smoothstep(fl, 0.085, 0.72) : fl * .8;
+    const soot = flameUniforms.uSmoke;
+    soot.value += (smokeTarget - soot.value) * Math.min(1, dt * (smokeTarget > soot.value ? 1.7 : .68));
     flameUniforms.uTime.value = t;
-    flameUniforms.uLevel.value += (flameLevel - flameUniforms.uLevel.value) * Math.min(1, dt * 5);
-    const flameHeight = 0.26 + 0.86 * flameUniforms.uLevel.value;
-    flames.visible = flameUniforms.uLevel.value > 0.008;
-    for (const flame of flames.children) {
-      flame.scale.y = flame.userData.height * flameHeight;
-      flame.position.y = flame.userData.base + flame.scale.y * 0.5;
-    }
+    rackFire.visible = level.value > 0.012 || soot.value > 0.025;
+
+    const flicker = 0.86 + Math.sin(t * 11.3) * 0.08 + Math.sin(t * 17.2) * 0.052 + Math.sin(t * 31.9) * 0.033;
+    fireLight.intensity = (3.05 * level.value + soot.value * .12) * flicker;
+    fireLight.position.set(FIRE_AT.x - 1.32 - level.value * .165,
+      1.02 + level.value * .38, FIRE_AT.z - .06 + Math.cos(t * 4.3) * .087);
+
     // ── Regie: ein Abschnitt ist wichtig, der Rest wird unwichtig ──
     const fa = state.focusAmt;
     const wOf = (x, z) => {
@@ -1260,10 +1135,6 @@
     }
     scene.fog.density = 0.012 + fa * 0.004 + state.smokeFill * 0.009;
 
-    const rm = rackMats[FIRE_RACK];
-    const heatC = state.firePhase === 'burnt' ? 0x120a08 : 0xff4a1c;
-    rm.emissive.setHex(heatC);
-    rm.emissiveIntensity = state.firePhase === 'burnt' ? fl * 0.015 : fl * 0.075;
     for (let i = 0; i < 10; i++) {
       const d = Math.abs(i - FIRE_RACK);
       state.heat[i] = Math.max(0, fl * (d === 0 ? 1 : 0.42 / d));
@@ -1284,7 +1155,7 @@
         sp[j + 1] += smokeVel[j + 1] * dt * (0.4 + rate);
         sp[j + 2] += smokeVel[j + 2] * dt;
         const life = smokeLife[i];
-        sa[i] = Math.sin(life * Math.PI) * rate * 0.71;
+        sa[i] = Math.sin(life * Math.PI) * soot.value * 0.25;
         ss[i] = 0.55 + life * 5.8;
       }
       smoke.geometry.attributes.position.needsUpdate = true;
@@ -1295,7 +1166,7 @@
     }
 
     // Funken
-    embers.visible = flameUniforms.uLevel.value > 0.05;
+    embers.visible = level.value > 0.43;
     if (embers.visible) {
       const ep = embers.geometry.attributes.position.array;
       const ea = embers.geometry.attributes.aAlpha.array;
@@ -1308,7 +1179,7 @@
         ep[j + 1] += emberVel[j + 1] * dt;
         ep[j + 2] += emberVel[j + 2] * dt + Math.cos(t * 2.4 + i) * 0.008;
         emberVel[j + 1] -= dt * 0.35;
-        ea[i] = Math.sin(emberLife[i] * Math.PI) * fl * 0.95;
+        ea[i] = Math.sin(emberLife[i] * Math.PI) * level.value * 0.62;
       }
       embers.geometry.attributes.position.needsUpdate = true;
       embers.geometry.attributes.aAlpha.needsUpdate = true;
@@ -1400,36 +1271,6 @@
       G.conduit.userData.shellWire.rotation.y -= dt * 0.12;
       updatePackets(dt, cg);
       updateSparks(dt);
-    }
-
-    // ── Personen
-    G.people.visible = state.groupT.people > 0.02;
-    if (state.groupT.people > 0.02) {
-      for (const p of people) {
-        const u = p.userData;
-        if (u.trapped) {
-          tmpV.copy(u.home);
-          tmpV.x += Math.sin(t * 9 + u.phase) * 0.05;
-        } else if (evacOn > 0.5) {
-          tmpV.set(u.home.x * 0.2, 0, 24);
-        } else {
-          tmpV.set(u.home.x + Math.sin(t * 0.35 + u.phase) * 0.7, 0,
-            u.home.z + Math.cos(t * 0.28 + u.phase) * 0.9);
-        }
-        const dx = tmpV.x - p.position.x, dz = tmpV.z - p.position.z;
-        const remaining = Math.hypot(dx, dz);
-        const speed = remaining * 0.55;
-        const distance = Math.min(remaining, dt * (evacOn > 0.5 ? 1.9 : 0.7));
-        if (remaining > 0.01) p.position.lerp(tmpV, distance / remaining);
-        if (speed > 0.07 && !u.trapped) p.rotation.y = Math.atan2(dx, dz);
-        const stride = Math.sin(t * (evacOn > 0.5 ? 10 : 4) + u.phase)
-          * (u.trapped ? 0 : Math.min(speed, evacOn > 0.5 ? 0.40 : 0.14));
-        for (let i = 0; i < 2; i++) {
-          u.legs[i].rotation.x = stride * (i === 0 ? 1 : -1);
-          u.arms[i].rotation.x = -u.legs[i].rotation.x * 0.72;
-        }
-        u.vest.emissive.setHex(u.trapped ? 0xff5930 : 0x000000);
-      }
     }
 
     // ── Merkle-Kette
@@ -1541,7 +1382,8 @@
   }
 
   /* ── Render ───────────────────────────────────────────────── */
-  function render(shakeOffset) {
+  function render() {
+    reflection.render(renderer, scene, camera);
     if (usePost && composer) composer.render();
     else renderer.render(scene, camera);
   }
@@ -1558,14 +1400,12 @@
   const api = {
     init, tick, render, resize, project, setQuality,
     setFire, flashover, setGroup, setDoors, shake, pulseBlock, actuatorPulse,
-    setEvac(on) { evacOn = on ? 1 : 0; },
     setNoise(v) { state.noise = Math.max(0, Math.min(1, v)); },
     setFilter(v) { state.filter = Math.max(0, Math.min(1, v)); },
     setDropout(v) { state.dead = Math.max(0, Math.min(1, v)); },
     setDerived(v) { state.derive = Math.max(0, Math.min(1, v)); },
     setBlockAll(on) { state.blockAll = on ? 1 : 0; },
     sensorWorld,
-    setTrapped(on) { people.forEach((p, i) => { p.userData.trapped = !!on && i < 2; }); },
     get state() { return state; },
     get camera() { return camera; },
     get heat() { return state.heat; },

@@ -128,7 +128,6 @@
         // Guard-Regel greift, ohne das Modell zu fragen
         if (l > 2.6 && !this._g) {
           this._g = 1;
-          W.setEvac(true); W.setGroup('people', 1);
           UI.tone(880, 660, 0.6, 0.12, 'square');
           lat('#lat-guard', '#lat-guard-v', 0.10, 0.3);
         }
@@ -137,8 +136,7 @@
           UI.tone(240, 180, 0.4, 0.08, 'sawtooth');
           lat('#lat-model', '#lat-model-v', 1.0, 4.2);
         }
-      },
-      exit() { W.setEvac(false); }
+      }
     },
     {
       title: 'Three things', fov: 48, hold: 10.5,
@@ -283,9 +281,9 @@
     s._tl = tl;
 
     // Weltzustand
-    const g = { conduit: 0, people: 0, chain: 0, lattice: 0 };
-    ['conduit', 'people', 'chain', 'lattice'].forEach(k => { if (s[k]) g[k] = 1; });
-    ['conduit', 'people', 'chain', 'lattice'].forEach(k => W.setGroup(k, !!g[k]));
+    const g = { conduit: 0, chain: 0, lattice: 0 };
+    ['conduit', 'chain', 'lattice'].forEach(k => { if (s[k]) g[k] = 1; });
+    ['conduit', 'chain', 'lattice'].forEach(k => W.setGroup(k, !!g[k]));
     if (s.fire !== undefined) { W.setFire(s.fire); markPhase(s.fire); }
     if (s.doors !== undefined && i !== 0) W.setDoors(s.doors);
 
@@ -528,7 +526,7 @@
 
     // Heat-Overlay
     const heat = $('#heat');
-    heat.style.opacity = (fl * 0.85).toFixed(3);
+    heat.style.opacity = (fl * 0.22).toFixed(3);
 
     // Blickrichtung (für Drag-Yaw & Parallax)
     cam.getWorldDirection(dirV);

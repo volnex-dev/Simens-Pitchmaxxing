@@ -118,7 +118,7 @@
   /* ── 1. Kabeltrassen über den Reihen + Abgriffe nach unten ── */
   function cableTrays(scene) {
     var trayGeoSide = new THREE.BoxGeometry(0.05, 0.22, 54);
-    var trayGeoBot = new THREE.BoxGeometry(0.72, 0.04, 54);
+    var trayGeoBot = new THREE.BoxGeometry(0.34, 0.04, 54);
     for (var k = 0; k < 2; k++) {
       var x = k === 0 ? -5.2 : 5.2;
       for (var s = -1; s <= 1; s += 2) {
@@ -181,6 +181,19 @@
 
   /* ── 2. Decke: Traverse, Sprinkler, Melder ─────────────────── */
   function ceilingKit(scene) {
+    const duct = inst(new THREE.BoxGeometry(1.72, .47, 55.5), M.steel, 2, scene);
+    const joints = inst(new THREE.BoxGeometry(1.78, .51, .058), M.galv, 32, scene);
+    const pipe = inst(new THREE.CylinderGeometry(.079, .079, 55.5, 12), M.red, 2, scene);
+    const brackets = inst(new THREE.CylinderGeometry(.106, .106, .08, 10), M.galv, 32, scene);
+    for (const side of [-1, 1]) {
+      put(duct, { x: side * 10.35, y: 7.09, z: -3 });
+      put(pipe, { x: side * 4.02, y: 7.44, z: -3 }, { x: Math.PI / 2 });
+      for (let z = -29; z <= 24; z += 4) {
+        put(joints, { x: side * 10.35, y: 7.09, z });
+        put(brackets, { x: side * 4.02, y: 7.44, z }, { x: Math.PI / 2 });
+      }
+    }
+    [duct, joints, pipe, brackets].forEach(seal);
     var beamX = new THREE.BoxGeometry(28, 0.3, 0.16);
     var beamZ = new THREE.BoxGeometry(0.16, 0.3, 62);
     for (var i = 0; i < 3; i++) {
@@ -340,6 +353,16 @@
 
   /* ── 4. Rack-Ausbau: Sockel, Griffe, Schilder, Blenden ─────── */
   function rackTrim(scene, W) {
+    const sideScrew = inst(new THREE.CylinderGeometry(.023, .023, .013, 8), M.galv, 80, scene);
+    const rearVent = HALL_SURFACES.grille();
+    const ventMat = new THREE.MeshStandardMaterial({
+      map: rearVent, color: 0x313a42, roughness: .69, metalness: .42
+    });
+    const ventGeo = new THREE.PlaneGeometry(.55, .98);
+    const hatchGeo = HALL_SURFACES.beveledBox(.67, 1.13, .025, .009);
+    const lugGeo = HALL_SURFACES.beveledBox(.08, .20, .033, .012);
+    const serviceLabel = new THREE.MeshBasicMaterial({ map: signTex('AIRFLOW', '#353d42', '#b5b9ac') });
+    const labelGeo = new THREE.PlaneGeometry(.25, .087);
     const rail = inst(new THREE.BoxGeometry(0.085, 3.28, 0.095), M.galv, 20, scene);
     const bolt = inst(new THREE.CylinderGeometry(0.022, 0.022, 0.017, 8), M.dark, 400, scene);
     const contact = new THREE.MeshBasicMaterial({
@@ -355,6 +378,33 @@
       const p = rack.position;
       const faceX = p.x < 0 ? 1 : -1;
       const id = (i < 5 ? 'A' : 'B') + (i % 5 + 1);
+
+      for (const side of [-1, 1]) {
+        const x = -faceX * .46;
+        const hatch = new THREE.Mesh(hatchGeo, M.dark);
+        hatch.position.set(x, .96, side * .822);
+        rack.add(hatch);
+
+        const grille = new THREE.Mesh(ventGeo, ventMat);
+        grille.position.set(x, .96, side * .838);
+        grille.rotation.y = side < 0 ? Math.PI : 0;
+        rack.add(grille);
+
+        const latch = new THREE.Mesh(lugGeo, M.steel);
+        latch.position.set(-faceX * .74, 2.23, side * .831);
+        rack.add(latch);
+
+        const label = new THREE.Mesh(labelGeo, serviceLabel);
+        label.position.set(-faceX * .58, 1.62, side * .823);
+        label.rotation.y = side < 0 ? Math.PI : 0;
+        rack.add(label);
+
+        for (const dx of [-.28, .28]) {
+          for (const y of [.47, 1.45]) {
+            put(sideScrew, { x: p.x + x + dx, y, z: p.z + side * .838 }, { x: Math.PI / 2 });
+          }
+        }
+      }
 
       const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.13, 1.72), M.black);
       base.position.y = 0.075;
@@ -398,6 +448,7 @@
     }
     seal(rail);
     seal(bolt);
+    seal(sideScrew);
   }
 
   /* ── 5. Floor markings ──────────────────────────────────────── */
